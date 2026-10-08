@@ -1,0 +1,154 @@
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { openSavedBroadcast } from '../utils/savedBroadcast'
+import { remainingRecipients, validateBroadcast } from '../utils/broadcaster'
+import type { Broadcast } from '../utils/broadcaster'
+
+let directory: string
+let path: string
+const recipients = [
+  { id: 10, user: '@first' },
+  { id: 25, user: '@test' },
+  { id: 99, user: '@admin' },
+]
+const fixture: Broadcast = { version: 1, id: 'saved-fixture', text: 'Post', recipients }
+
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), 'memeplex-saved-broadcast-'))
+  path = join(directory, 'broadcast.json')
+  await writeFile(path, JSON.stringify(fixture))
+})
+
+afterEach(async () => {
+  await rm(directory, { recursive: true, force: true })
+})
+
+it('persists successful deliveries and excludes them after reopening the broadcast', async () => {
+  const saved = await openSavedBroadcast(path)
+  try {
+    await saved.beforeSend(recipients[0])
+    expect(JSON.parse(await readFile(path, 'utf8')).pendingUserIds).toEqual([10])
+    await saved.afterSend(recipients[0])
+    const persisted = JSON.parse(await readFile(path, 'utf8'))
+    expect(persisted.notifiedUserIds).toEqual([10])
+    expect(persisted.pendingUserIds).toEqual([])
+    await expect(saved.beforeSend(recipients[0])).rejects.toThrow('already received')
+  } finally {
+    await saved.close()
+  }
+  const resumed = await openSavedBroadcast(path)
+  try {
+    expect(remainingRecipients(resumed.broadcast, recipients)).toEqual(recipients.slice(1))
+  } finally {
+    await resumed.close()
+  }
+})
+
+it('excludes an interrupted or uncertain delivery without claiming confirmed success', async () => {
+  const saved = await openSavedBroadcast(path)
+  try {
+    await saved.beforeSend(recipients[0])
+    await saved.afterFailure(recipients[0], new Error('connection reset'))
+  } finally {
+    await saved.close()
+  }
+  const resumed = await openSavedBroadcast(path)
+  try {
+    expect(resumed.broadcast.notifiedUserIds).toEqual([])
+    expect(resumed.broadcast.pendingUserIds).toEqual([10])
+    expect(remainingRecipients(resumed.broadcast, recipients)).toEqual(recipients.slice(1))
+  } finally {
+    await resumed.close()
+  }
+})
+
+it('allows retry after Telegram explicitly rejects a submission', async () => {
+  const saved = await openSavedBroadcast(path)
+  try {
+    await saved.beforeSend(recipients[0])
+    await saved.afterFailure(recipients[0], { response: { error_code: 403 } })
+    expect(remainingRecipients(saved.broadcast, recipients)).toEqual(recipients)
+    await saved.beforeSend(recipients[0])
+  } finally {
+    await saved.close()
+  }
+})
+
+it('keeps admin and test exemptions across runs, including pending deliveries', async () => {
+  const saved = await openSavedBroadcast(path)
+  try {
+    saved.broadcast.repeatUserIds = [25, 99]
+    await saved.save()
+    for (const recipient of recipients) {
+      await saved.beforeSend(recipient)
+      await saved.afterSend(recipient)
+    }
+    await saved.beforeSend(recipients[1])
+  } finally {
+    await saved.close()
+  }
+  const resumed = await openSavedBroadcast(path)
+  try {
+    expect(remainingRecipients(resumed.broadcast, recipients)).toEqual(recipients.slice(1))
+    await resumed.beforeSend(recipients[1])
+    await resumed.afterSend(recipients[1])
+    expect(resumed.broadcast.notifiedUserIds).toEqual([10, 25, 99])
+  } finally {
+    await resumed.close()
+  }
+})
+
+it('locks simultaneous runs and resolves symbolic links to the same lock', async () => {
+  const alias = join(directory, 'alias.json')
+  await symlink(path, alias)
+  const saved = await openSavedBroadcast(path)
+  try {
+    await expect(openSavedBroadcast(path)).rejects.toThrow('already locked')
+    await expect(openSavedBroadcast(alias)).rejects.toThrow('already locked')
+  } finally {
+    await saved.close()
+  }
+  const next = await openSavedBroadcast(alias)
+  await next.close()
+})
+
+it('imports previous delivery logs when upgrading a broadcast without history', async () => {
+  await writeFile(
+    path + '.jsonl',
+    [
+      { broadcastId: fixture.id, userId: 10, event: 'attempt' },
+      { broadcastId: fixture.id, userId: 10, event: 'sent' },
+      { broadcastId: fixture.id, userId: 25, event: 'attempt' },
+      { broadcastId: 'another-broadcast', userId: 99, event: 'sent' },
+    ]
+      .map(record => JSON.stringify(record))
+      .join('\n'),
+  )
+  const saved = await openSavedBroadcast(path)
+  try {
+    expect(saved.broadcast.notifiedUserIds).toEqual([10])
+    expect(saved.broadcast.pendingUserIds).toEqual([25])
+    expect(remainingRecipients(saved.broadcast, recipients)).toEqual([recipients[2]])
+    await saved.save()
+  } finally {
+    await saved.close()
+  }
+})
+
+it('releases the lock if the saved JSON is invalid', async () => {
+  await writeFile(path, 'invalid json')
+  await expect(openSavedBroadcast(path)).rejects.toThrow()
+  await writeFile(path, JSON.stringify(fixture))
+  const saved = await openSavedBroadcast(path)
+  await saved.close()
+})
+
+it.each([
+  { notifiedUserIds: [10, 10] },
+  { pendingUserIds: [123] },
+  { repeatUserIds: ['25'] },
+  { notifiedUserIds: 'invalid' },
+])('rejects invalid delivery history %j', history => {
+  expect(() => validateBroadcast({ ...fixture, ...history })).toThrow('Invalid')
+})
