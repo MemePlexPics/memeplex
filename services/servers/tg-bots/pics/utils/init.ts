@@ -1,4 +1,5 @@
 import { saveUserLanguage } from '../i18n/userLanguage'
+import { handleBroadcastCallback } from '../../../../../utils/broadcastInteractive'
 import process from 'process'
 import 'dotenv/config'
 import type { Telegraf } from 'telegraf'
@@ -63,6 +64,15 @@ export const init = async (
   const bot = new TelegrafWrapper<TTelegrafContext>(token, options)
   const elastic = await getElasticClient()
   const sessionInMemory: Record<number, TSessionInMemory> = {}
+
+  bot.use(async (ctx, next) => {
+    if (
+      'callback_query' in ctx.update &&
+      (await handleBroadcastCallback(ctx.telegram, ctx.update.callback_query))
+    )
+      return
+    await next()
+  })
 
   bot.use(async (ctx, next) => {
     ctx.logger ??= logger

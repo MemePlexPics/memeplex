@@ -4,6 +4,7 @@
   "description": "MemePlex is a search engine for memes with a focus on Russian underground Telegram / это поисковая система для мемов нижнего Телеграма",
   "main": "services/memesearch.ts",
   "scripts": {
+    "broadcast": "tsx scripts/broadcast.ts",
     "lint": "eslint services/ scripts/ utils/ constants/ --fix",
     "init": "npm install && npm --prefix ./frontend install && mkdir -p logs data/{media,avatars,elastic,grafana,loki,mysql,promtail,rabbitmq,nlp} backup/elastic && cp -n .env.example .env && cp -n .mysql.env.example .mysql.env",
     "build:back": "npx webpack --progress",
