@@ -22,9 +22,12 @@ export async function openSavedBroadcast(filename: string, previousLog?: string)
   try {
     await lock.writeFile(`PID: ${process.pid}\n`)
     const broadcast = validateBroadcast(JSON.parse(await readFile(path, 'utf8')))
-    if (broadcast.notifiedUserIds === undefined) {
+    const migrateDeliveries = broadcast.notifiedUserIds === undefined
+    const migrateSkips = broadcast.skippedUserIds === undefined
+    if (migrateDeliveries || migrateSkips) {
       const notified = new Set<number>()
       const pending = new Set<number>()
+      const skipped = new Set<number>()
       const userIds = new Set(broadcast.recipients.map(user => user.id))
       for (const logPath of new Set([`${path}.jsonl`, ...(previousLog ? [previousLog] : [])])) {
         const contents = await readFile(logPath, 'utf8').catch(error => {
@@ -36,14 +39,19 @@ export async function openSavedBroadcast(filename: string, previousLog?: string)
           if (record.broadcastId !== broadcast.id || !userIds.has(record.userId)) continue
           if (record.event === 'sent') notified.add(record.userId)
           if (record.event === 'attempt') pending.add(record.userId)
+          if (record.event === 'skipped') skipped.add(record.userId)
         }
       }
-      broadcast.notifiedUserIds = [...notified]
-      broadcast.pendingUserIds = [...pending].filter(id => !notified.has(id))
+      if (migrateDeliveries) {
+        broadcast.notifiedUserIds = [...notified]
+        broadcast.pendingUserIds = [...pending].filter(id => !notified.has(id))
+      }
+      if (migrateSkips) broadcast.skippedUserIds = [...skipped]
     }
     broadcast.notifiedUserIds ??= []
     broadcast.pendingUserIds ??= []
     broadcast.repeatUserIds ??= []
+    broadcast.skippedUserIds ??= []
     const save = async () => {
       const temporary = `${path}.${randomUUID()}.tmp`
       try {
@@ -69,7 +77,15 @@ export async function openSavedBroadcast(filename: string, previousLog?: string)
       broadcast,
       save,
       close,
+      afterSkip: async (recipient: { id: number }) => {
+        if (broadcast.skippedUserIds!.includes(recipient.id)) return
+        broadcast.skippedUserIds!.push(recipient.id)
+        await save()
+      },
       beforeSend: async (recipient: { id: number }) => {
+        if (broadcast.skippedUserIds!.includes(recipient.id)) {
+          throw new Error(`User ${recipient.id} was permanently skipped for this broadcast`)
+        }
         if (
           !broadcast.repeatUserIds!.includes(recipient.id) &&
           (broadcast.notifiedUserIds!.includes(recipient.id) ||

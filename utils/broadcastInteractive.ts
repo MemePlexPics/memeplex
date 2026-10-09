@@ -14,6 +14,20 @@ const hasCode = (error: unknown, code: string) => (error as NodeJS.ErrnoExceptio
 type Request = { adminId: number; expiresAt: number }
 type Decision = 'send' | 'skip'
 
+async function preserveSkipDecision(
+  directory: string,
+  recipient: Recipient,
+  onSkip?: (recipient: Recipient) => Promise<void>,
+) {
+  if (!onSkip) return
+  try {
+    const decision = JSON.parse(await readFile(join(directory, 'decision.json'), 'utf8'))
+    if (decision.action === 'skip') await onSkip(recipient)
+  } catch (error) {
+    if (!hasCode(error, 'ENOENT')) throw error
+  }
+}
+
 // Called by the running bot before its normal session and callback handlers.
 export async function handleBroadcastCallback(
   telegram: Telegram,
@@ -64,7 +78,12 @@ export async function handleBroadcastCallback(
   return true
 }
 
-export function createInteractiveReview(telegram: Telegram, admin: Recipient, signal: AbortSignal) {
+export function createInteractiveReview(
+  telegram: Telegram,
+  admin: Recipient,
+  signal: AbortSignal,
+  onSkip?: (recipient: Recipient) => Promise<void>,
+) {
   let prompt: { id: number; text: string } | undefined
   return {
     approve: async (recipient: Recipient, position: number): Promise<boolean> => {
@@ -103,6 +122,7 @@ export function createInteractiveReview(telegram: Telegram, admin: Recipient, si
             ) as { action: Decision }
             if (decision.action !== 'send' && decision.action !== 'skip')
               throw new Error('Invalid interactive decision')
+            if (decision.action === 'skip') await onSkip?.(recipient)
             await telegram.editMessageReplyMarkup(admin.id, prompt.id, undefined, {
               inline_keyboard: [],
             })
@@ -114,7 +134,12 @@ export function createInteractiveReview(telegram: Telegram, admin: Recipient, si
         }
         throw new Error('Interactive prompt expired after 24 hours')
       } finally {
-        await rm(directory, { recursive: true, force: true })
+        try {
+          // Preserve an accepted Skip even if cancellation interrupts the wait.
+          await preserveSkipDecision(directory, recipient, onSkip)
+        } finally {
+          await rm(directory, { recursive: true, force: true })
+        }
       }
     },
     report: async (_recipient: Recipient, status: 'sent' | 'failed' | 'skipped') => {

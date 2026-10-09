@@ -78,7 +78,7 @@ saved order. Newly created broadcasts show each user's interaction count and
 start with the most active users. You have two buttons:
 
 - **Send** sends the broadcast to that user.
-- **Skip** moves to the next user without sending.
+- **Skip** permanently excludes that user from this saved broadcast.
 
 The chosen admin must have started the bot and be in the saved audience. They
 receive the review prompts and completion summary, and are excluded from the
@@ -86,8 +86,9 @@ broadcast itself. Add `--from` and `--to` to review only a batch.
 
 Keep the CLI open while reviewing and leave the bot running. The CLI sends the
 posts when you approve them. Press Ctrl-C to stop. Starting a saved broadcast
-again presents only users who have not received it. Users you skipped can be
-reviewed again.
+again presents only users who have not received it and have not been skipped.
+Running it without `--interactive` also excludes skipped users. Skip decisions
+apply to this broadcast only, including later test sends to that user.
 
 You can also review a post directly:
 
