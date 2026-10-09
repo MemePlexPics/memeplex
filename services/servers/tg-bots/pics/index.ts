@@ -4,6 +4,7 @@ import { init } from './utils'
 import { getElasticClient } from '../../../../utils'
 import { getTranslation } from './i18n'
 import { getLogger } from '../utils'
+import { getBotCommandRegistrations } from './utils/adminCommands'
 
 const start = async () => {
   const logger = getLogger('tg-bot')
@@ -28,16 +29,9 @@ const start = async () => {
 
   for (const language of ['', 'en', 'ru'] as const) {
     const t = getTranslation(language)
-    await bot.telegram.setMyCommands(
-      [
-        { command: 'menu', description: t.command.callCurrentMenu() },
-        { command: 'get_latest', description: t.command.getLatest() },
-        { command: 'suggest_channel', description: t.command.suggestChannel() },
-        { command: 'help', description: t.command.help() },
-        { command: 'stats', description: t.command.stats() },
-      ],
-      { language_code: language },
-    )
+    for (const registration of getBotCommandRegistrations(t, language)) {
+      await bot.telegram.setMyCommands(registration.commands, registration.options)
+    }
     await bot.telegram.setMyDescription(t.profile.description(), language)
     await bot.telegram.setMyShortDescription(t.profile.shortDescription(), language)
   }

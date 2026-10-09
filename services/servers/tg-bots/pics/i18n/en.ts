@@ -36,6 +36,12 @@ Link your channel to post memes from notifications directly to it using a button
       pageXOfN: (page, totalPages) => `Page ${page} of ${totalPages}`,
     },
     channelUnlinked: () => 'Channel unlinked.',
+    removeChannel: {
+      usage: () => 'Usage: /remove_channel @channel_name',
+      notFound: name => `Channel @${name} was not found in the catalogue.`,
+      alreadyRemoved: name => `Channel @${name} is already disabled for indexing.`,
+      removed: name => `Channel @${name} disabled for indexing.`,
+    },
     memePostedSuccessfully: () => 'Meme posted successfully.',
     adminRightForPost: () =>
       'Give the bot administrator permission to post messages in this channel.',
@@ -168,6 +174,7 @@ Memes added:
     decline: () => '👎 Reject',
   },
   command: {
+    removeChannel: () => 'Remove a channel from indexing',
     callCurrentMenu: () => 'Show current menu',
     getLatest: () => 'Get latest memes',
     suggestChannel: () => 'Suggest a channel',
