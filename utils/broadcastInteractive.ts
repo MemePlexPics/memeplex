@@ -79,7 +79,11 @@ export function createInteractiveReview(telegram: Telegram, admin: Recipient, si
           JSON.stringify({ adminId: admin.id, expiresAt }),
           { mode: 0o600 },
         )
-        const text = `Recipient ${position}: ${recipient.user}\nTelegram ID: ${recipient.id}\nSend the broadcast to this user?`
+        const activity =
+          recipient.interactions === undefined
+            ? ''
+            : `Total interactions: ${recipient.interactions}\n`
+        const text = `Recipient ${position}: ${recipient.user}\nTelegram ID: ${recipient.id}\n${activity}Send the broadcast to this user?`
         const message = await telegram.sendMessage(admin.id, text, {
           reply_markup: {
             inline_keyboard: [

@@ -1,4 +1,4 @@
-export type Recipient = { id: number; user: string }
+export type Recipient = { id: number; user: string; interactions?: number }
 export type Broadcast = {
   version: 1
   id: string
@@ -80,19 +80,22 @@ export function validateBroadcast(value: unknown): Broadcast {
     if (Buffer.from(base64, 'base64').length > 10 * 1024 * 1024)
       throw new Error('Image exceeds 10 MB')
   }
-  let previous = 0
+  const seen = new Set<number>()
   for (const recipient of broadcast.recipients) {
     if (
       !recipient ||
       !Number.isSafeInteger(recipient.id) ||
-      recipient.id <= previous ||
-      typeof recipient.user !== 'string'
+      recipient.id <= 0 ||
+      seen.has(recipient.id) ||
+      typeof recipient.user !== 'string' ||
+      (recipient.interactions !== undefined &&
+        (!Number.isSafeInteger(recipient.interactions) || recipient.interactions < 0))
     ) {
       throw new Error(
-        'Recipients must have unique positive IDs in ascending order and stored usernames',
+        'Recipients must have unique positive IDs, stored usernames, and valid interaction counts',
       )
     }
-    previous = recipient.id
+    seen.add(recipient.id)
   }
   const userIds = new Set(broadcast.recipients.map(user => user.id))
   for (const key of ['notifiedUserIds', 'pendingUserIds', 'repeatUserIds'] as const) {

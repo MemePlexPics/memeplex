@@ -34,7 +34,10 @@ npm run broadcast -- post.txt --image photo.jpg --create announcement.json
 
 This saves the post and its audience without sending. Use a new filename for
 each broadcast. The saved post and audience stay the same across batches, even
-if you edit `post.txt` or new users join the bot.
+if you edit `post.txt` or new users join the bot. Users are ordered by their total
+inline and in-bot interactions, most active first. Users with equal totals are
+ordered by their Telegram ID. This order is fixed when you create the broadcast;
+existing broadcasts keep their original order.
 
 Test the saved broadcast:
 
@@ -70,8 +73,9 @@ allowed to receive the same broadcast again.
 npm run broadcast -- --run announcement.json --interactive --admin @klntsky
 ```
 
-Open the bot chat as `@klntsky`. You will see recipients one at a time, with two
-buttons:
+Open the bot chat as `@klntsky`. You will see recipients one at a time in the
+saved order. Newly created broadcasts show each user's interaction count and
+start with the most active users. You have two buttons:
 
 - **Send** sends the broadcast to that user.
 - **Skip** moves to the next user without sending.
