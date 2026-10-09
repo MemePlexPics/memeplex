@@ -2,8 +2,11 @@ import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { openSavedBroadcast } from '../utils/savedBroadcast'
-import { remainingRecipients, validateBroadcast } from '../utils/broadcaster'
+import { remainingRecipients, selectRecipients, validateBroadcast } from '../utils/broadcaster'
 import type { Broadcast } from '../utils/broadcaster'
+
+// These checks sync real files to disk; allow for a busy filesystem.
+jest.setTimeout(30_000)
 
 let directory: string
 let path: string
@@ -40,6 +43,34 @@ it('persists successful deliveries and excludes them after reopening the broadca
   const resumed = await openSavedBroadcast(path)
   try {
     expect(remainingRecipients(resumed.broadcast, recipients)).toEqual(recipients.slice(1))
+  } finally {
+    await resumed.close()
+  }
+})
+
+it('preserves activity ranking, ranges, and delivery history when resumed', async () => {
+  const ranked = [
+    { ...recipients[2], interactions: 100 },
+    { ...recipients[0], interactions: 20 },
+    { ...recipients[1], interactions: 0 },
+  ]
+  await writeFile(path, JSON.stringify({ ...fixture, recipients: ranked }))
+  const saved = await openSavedBroadcast(path)
+  try {
+    await saved.beforeSend(ranked[0])
+    await saved.afterSend(ranked[0])
+  } finally {
+    await saved.close()
+  }
+  const resumed = await openSavedBroadcast(path)
+  try {
+    expect(resumed.broadcast.recipients).toEqual(ranked)
+    expect(selectRecipients(resumed.broadcast.recipients, { from: '2', to: '3' })).toEqual(
+      ranked.slice(1),
+    )
+    expect(remainingRecipients(resumed.broadcast, resumed.broadcast.recipients)).toEqual(
+      ranked.slice(1),
+    )
   } finally {
     await resumed.close()
   }

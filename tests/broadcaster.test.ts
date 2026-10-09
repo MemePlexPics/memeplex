@@ -44,9 +44,14 @@ it.each([
 
 it('validates saved recipients, text, and embedded images before submission', () => {
   expect(validateBroadcast(JSON.parse(JSON.stringify(broadcast)))).toEqual(broadcast)
-  expect(() =>
-    validateBroadcast({ ...broadcast, recipients: [recipients[1], recipients[0]] }),
-  ).toThrow()
+  const activityOrder = [
+    { ...recipients[1], interactions: 20 },
+    { ...recipients[0], interactions: 10 },
+  ]
+  expect(validateBroadcast({ ...broadcast, recipients: activityOrder }).recipients).toEqual(
+    activityOrder,
+  )
+  expect(selectRecipients(activityOrder, { to: '1' })).toEqual([activityOrder[0]])
   expect(() =>
     validateBroadcast({ ...broadcast, recipients: [recipients[0], recipients[0]] }),
   ).toThrow()
@@ -58,4 +63,10 @@ it('validates saved recipients, text, and embedded images before submission', ()
   expect(() => validateBroadcast({ ...broadcast, image: { ...image, base64: 'bad!' } })).toThrow(
     'image',
   )
+})
+
+it.each([-1, 1.5, NaN, Infinity, '20'])('rejects an invalid interaction count %s', interactions => {
+  expect(() =>
+    validateBroadcast({ ...broadcast, recipients: [{ ...recipients[0], interactions }] }),
+  ).toThrow('interaction counts')
 })

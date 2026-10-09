@@ -5,9 +5,11 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { Input, Telegram } from 'telegraf'
-import { asc } from 'drizzle-orm'
+import { asc, count, desc, eq, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/mysql2'
 import { botUsers } from '../db/schema/botUsers'
+import { botActions } from '../db/schema/botActions'
+import { botInlineActions } from '../db/schema/botInlineActions'
 import { getMysqlClient } from '../utils/getMysqlClient'
 import {
   selectRecipients,
@@ -26,7 +28,7 @@ const help = `Usage:
   npm run broadcast -- --run BROADCAST.json [--test @username | --from N --to N]
   npm run broadcast -- --run BROADCAST.json --interactive --admin @username [--from N --to N]
 
-Ranges are inclusive, 1-based positions in the ID-sorted recipient list.
+Ranges are inclusive, 1-based positions in the saved recipient list (most active first).
 Without range flags, sends to everyone still awaiting this saved broadcast.
 --create saves the post, image, and recipients without sending.
 --log FILE appends attempt/result records to a JSONL file.
@@ -37,10 +39,24 @@ async function loadUsers(): Promise<Recipient[]> {
   const client = await getMysqlClient()
   try {
     const db = drizzle(client)
+    const inBot = db
+      .select({ userId: botActions.userId, total: count().as('total') })
+      .from(botActions)
+      .groupBy(botActions.userId)
+      .as('in_bot_activity')
+    const inline = db
+      .select({ userId: botInlineActions.userId, total: count().as('total') })
+      .from(botInlineActions)
+      .groupBy(botInlineActions.userId)
+      .as('inline_activity')
+    const interactions =
+      sql<number>`coalesce(${inBot.total}, 0) + coalesce(${inline.total}, 0)`.mapWith(Number)
     return await db
-      .select({ id: botUsers.id, user: botUsers.user })
+      .select({ id: botUsers.id, user: botUsers.user, interactions })
       .from(botUsers)
-      .orderBy(asc(botUsers.id))
+      .leftJoin(inBot, eq(botUsers.id, inBot.userId))
+      .leftJoin(inline, eq(botUsers.id, inline.userId))
+      .orderBy(desc(interactions), asc(botUsers.id))
   } finally {
     await client.end()
   }
