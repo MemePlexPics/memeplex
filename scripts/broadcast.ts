@@ -130,6 +130,7 @@ export async function main(args = process.argv.slice(2)) {
         notifiedUserIds: [],
         pendingUserIds: [],
         repeatUserIds: [],
+        skippedUserIds: [],
       })
       broadcast.recipients = await loadUsers()
       broadcast = validateBroadcast(broadcast)
@@ -158,7 +159,7 @@ export async function main(args = process.argv.slice(2)) {
       await saved.save()
     }
     const recipients = remainingRecipients(broadcast, selected)
-    console.log(`Already notified or pending: ${selected.length - recipients.length}`)
+    console.log(`Previously notified, pending, or skipped: ${selected.length - recipients.length}`)
     console.log(`Selected users: ${recipients.length}`)
     const logPath = resolve(
       values.log ?? (values.run ? `${values.run}.jsonl` : `logs/broadcast-${broadcast.id}.jsonl`),
@@ -191,7 +192,10 @@ export async function main(args = process.argv.slice(2)) {
         beforeSend: saved?.beforeSend,
         afterSend: saved?.afterSend,
         afterFailure: saved?.afterFailure,
-        ...(admin ? createInteractiveReview(telegram, admin, controller.signal) : {}),
+        afterSkip: saved?.afterSkip,
+        ...(admin
+          ? createInteractiveReview(telegram, admin, controller.signal, saved?.afterSkip)
+          : {}),
         send: async recipient => {
           if (stoppable) controller.signal.throwIfAborted()
           if (broadcast.image) {

@@ -8,6 +8,7 @@ export type Broadcast = {
   notifiedUserIds?: number[]
   pendingUserIds?: number[]
   repeatUserIds?: number[]
+  skippedUserIds?: number[]
 }
 export type Selection = { test?: string; from?: string; to?: string }
 
@@ -98,7 +99,12 @@ export function validateBroadcast(value: unknown): Broadcast {
     seen.add(recipient.id)
   }
   const userIds = new Set(broadcast.recipients.map(user => user.id))
-  for (const key of ['notifiedUserIds', 'pendingUserIds', 'repeatUserIds'] as const) {
+  for (const key of [
+    'notifiedUserIds',
+    'pendingUserIds',
+    'repeatUserIds',
+    'skippedUserIds',
+  ] as const) {
     const ids = broadcast[key]
     if (
       ids !== undefined &&
@@ -118,7 +124,10 @@ export function remainingRecipients(broadcast: Broadcast, users: Recipient[]): R
     ...(broadcast.pendingUserIds ?? []),
   ])
   const repeat = new Set(broadcast.repeatUserIds ?? [])
-  return users.filter(user => repeat.has(user.id) || !notified.has(user.id))
+  const skipped = new Set(broadcast.skippedUserIds ?? [])
+  return users.filter(
+    user => !skipped.has(user.id) && (repeat.has(user.id) || !notified.has(user.id)),
+  )
 }
 
 export type LogRecord = {
@@ -144,6 +153,7 @@ export async function submitBroadcast(
     beforeSend?: (recipient: Recipient) => Promise<void>
     afterSend?: (recipient: Recipient) => Promise<void>
     afterFailure?: (recipient: Recipient, error: unknown) => Promise<void>
+    afterSkip?: (recipient: Recipient) => Promise<void>
   },
 ) {
   const result = { sent: 0, failed: 0, skipped: 0, attempts: 0 }
@@ -151,6 +161,7 @@ export async function submitBroadcast(
   for (const recipient of recipients) {
     if (dependencies.approve) {
       const approved = await dependencies.approve(recipient, positions.get(recipient.id)!)
+      if (!approved) await dependencies.afterSkip?.(recipient)
       await dependencies.log({
         event: approved ? 'approved' : 'skipped',
         userId: recipient.id,

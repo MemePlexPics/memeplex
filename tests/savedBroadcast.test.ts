@@ -144,6 +144,64 @@ it('locks simultaneous runs and resolves symbolic links to the same lock', async
   await next.close()
 })
 
+it('permanently excludes skipped users after reopening, including repeat exemptions', async () => {
+  const saved = await openSavedBroadcast(path)
+  try {
+    saved.broadcast.repeatUserIds = [25]
+    await saved.afterSkip(recipients[0])
+    await saved.afterSkip(recipients[1])
+    await saved.afterSkip(recipients[1])
+    expect(JSON.parse(await readFile(path, 'utf8')).skippedUserIds).toEqual([10, 25])
+    await expect(saved.beforeSend(recipients[1])).rejects.toThrow('permanently skipped')
+  } finally {
+    await saved.close()
+  }
+  const resumed = await openSavedBroadcast(path)
+  try {
+    expect(remainingRecipients(resumed.broadcast, recipients)).toEqual([recipients[2]])
+    expect(
+      remainingRecipients(resumed.broadcast, selectRecipients(recipients, { test: '@test' })),
+    ).toEqual([])
+    expect(
+      remainingRecipients(resumed.broadcast, selectRecipients(recipients, { from: '1', to: '2' })),
+    ).toEqual([])
+  } finally {
+    await resumed.close()
+  }
+})
+
+it('imports old skip decisions without overwriting existing delivery history', async () => {
+  await writeFile(
+    path,
+    JSON.stringify({ ...fixture, notifiedUserIds: [99], pendingUserIds: [], repeatUserIds: [25] }),
+  )
+  const customLog = join(directory, 'custom.jsonl')
+  await writeFile(
+    customLog,
+    [
+      { broadcastId: fixture.id, userId: 25, event: 'skipped' },
+      { broadcastId: 'another-broadcast', userId: 10, event: 'skipped' },
+    ]
+      .map(record => JSON.stringify(record))
+      .join('\n'),
+  )
+  const saved = await openSavedBroadcast(path, customLog)
+  try {
+    expect(saved.broadcast.skippedUserIds).toEqual([25])
+    expect(saved.broadcast.notifiedUserIds).toEqual([99])
+    expect(remainingRecipients(saved.broadcast, recipients)).toEqual([recipients[0]])
+    await saved.save()
+  } finally {
+    await saved.close()
+  }
+  const resumed = await openSavedBroadcast(path)
+  try {
+    expect(resumed.broadcast.skippedUserIds).toEqual([25])
+  } finally {
+    await resumed.close()
+  }
+})
+
 it('imports previous delivery logs when upgrading a broadcast without history', async () => {
   await writeFile(
     path + '.jsonl',
@@ -180,6 +238,8 @@ it.each([
   { pendingUserIds: [123] },
   { repeatUserIds: ['25'] },
   { notifiedUserIds: 'invalid' },
+  { skippedUserIds: [10, 10] },
+  { skippedUserIds: [123] },
 ])('rejects invalid delivery history %j', history => {
   expect(() => validateBroadcast({ ...fixture, ...history })).toThrow('Invalid')
 })
