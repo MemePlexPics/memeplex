@@ -41,6 +41,12 @@ export const ru = {
       pageXOfN: (page: number, totalPages: number) => `Страница ${page} из ${totalPages}`,
     },
     channelUnlinked: () => 'Канал успешно отвязан.',
+    removeChannel: {
+      usage: () => 'Формат: /remove_channel @channel_name',
+      notFound: (name: string) => `Канал @${name} не найден в каталоге.`,
+      alreadyRemoved: (name: string) => `Канал @${name} уже отключён для индексации.`,
+      removed: (name: string) => `Канал @${name} отключён для индексации.`,
+    },
     memePostedSuccessfully: () => 'Мем успешно опубликован.',
     adminRightForPost: () =>
       'Для публикации мема в канал необходмо предоставить боту админ-права на отправку сообщений в данный канал.',
@@ -229,6 +235,7 @@ ${keywords}`,
       'Поиск мемов по тексту. В чатах: @MemePlexBot и запрос. Анонсы: @memeplex_pics',
   },
   command: {
+    removeChannel: () => 'Убрать канал из индексации',
     callCurrentMenu: () => 'Вызвать текущее меню',
     getLatest: () => 'Загрузить последние мемы',
     suggestChannel: () => 'Предложить канал',

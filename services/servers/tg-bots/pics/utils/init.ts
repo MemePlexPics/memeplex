@@ -52,6 +52,7 @@ import {
   onBotCommandSetPremium,
   onBotCommandStats,
   onBotCommandSuggestChannel,
+  onBotCommandRemoveChannel,
   onInlineQuery,
 } from '../handlers'
 import { ADMIN_IDS } from '../../../../../constants/publisher'
@@ -225,6 +226,8 @@ export const init = async (
     }
     await onBotCommandSetPremium(ctx)
   })
+
+  bot.command('remove_channel', onBotCommandRemoveChannel)
 
   bot.on('callback_query', async ctx => {
     if (ctx.chat?.id && ![ctx.from.id, telegramChat.premoderation].includes(ctx.chat.id)) {
