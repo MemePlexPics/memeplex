@@ -40,12 +40,12 @@ async function loadUsers(): Promise<Recipient[]> {
   try {
     const db = drizzle(client)
     const inBot = db
-      .select({ userId: botActions.userId, total: count().as('total') })
+      .select({ userId: botActions.userId, total: count().as('in_bot_total') })
       .from(botActions)
       .groupBy(botActions.userId)
       .as('in_bot_activity')
     const inline = db
-      .select({ userId: botInlineActions.userId, total: count().as('total') })
+      .select({ userId: botInlineActions.userId, total: count().as('inline_total') })
       .from(botInlineActions)
       .groupBy(botInlineActions.userId)
       .as('inline_activity')
