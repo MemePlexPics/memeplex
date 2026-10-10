@@ -37,7 +37,8 @@ Link your channel to post memes from notifications directly to it using a button
     },
     channelUnlinked: () => 'Channel unlinked.',
     removeChannel: {
-      usage: () => 'Usage: /remove_channel @channel_name',
+      usage: () =>
+        'Usage: /remove_channel @channel_name or /remove_channel https://t.me/channel_name',
       notFound: name => `Channel @${name} was not found in the catalogue.`,
       alreadyRemoved: name => `Channel @${name} is already disabled for indexing.`,
       removed: name => `Channel @${name} disabled for indexing.`,

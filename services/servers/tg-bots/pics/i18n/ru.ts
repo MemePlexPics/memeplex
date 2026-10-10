@@ -42,7 +42,8 @@ export const ru = {
     },
     channelUnlinked: () => 'Канал успешно отвязан.',
     removeChannel: {
-      usage: () => 'Формат: /remove_channel @channel_name',
+      usage: () =>
+        'Формат: /remove_channel @channel_name или /remove_channel https://t.me/channel_name',
       notFound: (name: string) => `Канал @${name} не найден в каталоге.`,
       alreadyRemoved: (name: string) => `Канал @${name} уже отключён для индексации.`,
       removed: (name: string) => `Канал @${name} отключён для индексации.`,
