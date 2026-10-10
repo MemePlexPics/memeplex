@@ -27,12 +27,48 @@ it.each([
   '@abcd',
   '@' + 'a'.repeat(33),
   'channel_name',
-  'https://t.me/channel_name',
   '@channel_name @other_channel',
   '@channel_name\n@other_channel',
   '@channel-name',
   '@channel_name; DROP TABLE channels',
 ])('rejects malformed or multiple channel arguments: %s', payload => {
+  expect(parseRemoveChannel(payload)).toBeUndefined()
+})
+
+it.each([
+  'https://t.me/channel_name',
+  'http://t.me/channel_name/',
+  't.me/channel_name',
+  'www.t.me/channel_name',
+  'https://telegram.me/channel_name',
+  'telegram.me/channel_name/',
+  'https://www.t.me/channel_name',
+  'https://t.me/channel_name/123',
+  'https://t.me/channel_name/123?single',
+  'https://t.me/s/channel_name',
+  'https://t.me/s/channel_name/123/',
+  'https://t.me/s/channel_name?before=100',
+  ' https://T.ME/channel_name/#posts \n',
+])('extracts the channel from a public Telegram link: %s', payload => {
+  expect(parseRemoveChannel(payload)).toBe('channel_name')
+})
+
+it.each([
+  'https://t.me.evil.com/channel_name',
+  'https://example.com/channel_name',
+  'https://t.me@evil.com/channel_name',
+  'https://user:password@t.me/channel_name',
+  'https://t.me:444/channel_name',
+  'ftp://t.me/channel_name',
+  'https://t.me/+abcdef12345',
+  'https://t.me/joinchat/abcdef12345',
+  'https://t.me/c/123456/789',
+  'https://t.me/channel_name/123/456',
+  'https://t.me/channel-name',
+  'https://t.me/abcd',
+  'https://t.me/channel_name https://t.me/other_channel',
+  'https://t.me/channel_name\n@other_channel',
+])('rejects non-channel or unsafe links: %s', payload => {
   expect(parseRemoveChannel(payload)).toBeUndefined()
 })
 
