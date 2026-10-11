@@ -7,6 +7,7 @@ import { getDbConnection } from '../../../../../utils'
 import { botMemeSuggestions } from '../../../../../db/schema'
 import { eq } from 'drizzle-orm'
 import { telegramChat } from '../../../../../constants'
+import { getPublicationCaption } from '../../../../utils/photoCaptions'
 
 export const handleSuggestedMemePremoderation = async <GAction extends EMemeSuggestionCallback>(
   ctx: TTelegrafContext<Update.CallbackQueryUpdate<CallbackQuery>>,
@@ -23,10 +24,13 @@ export const handleSuggestedMemePremoderation = async <GAction extends EMemeSugg
     action === EMemeSuggestionCallback.APPROVE ||
     action === EMemeSuggestionCallback.APPROVE_WITHOUT_TEXT
   ) {
-    const caption =
-      action === EMemeSuggestionCallback.APPROVE_WITHOUT_TEXT || !suggestedMeme.text
-        ? undefined
-        : suggestedMeme.text
+    const message = ctx.callbackQuery.message
+    const moderationCaption = message && 'photo' in message ? message.caption ?? null : undefined
+    const caption = getPublicationCaption(
+      action === EMemeSuggestionCallback.APPROVE,
+      suggestedMeme.text,
+      moderationCaption,
+    )
     const publishedMessage = await ctx.telegram.sendPhoto(
       telegramChat.memes,
       suggestedMeme.fileId,
