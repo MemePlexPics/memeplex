@@ -6,6 +6,8 @@ import { setChannelUnavailable } from '.'
 import { insertChannelSuggestion } from '../../../utils/mysql-queries'
 import type { Logger } from 'winston'
 import type { TAmqpImageDataChannelMessage } from '../../types'
+import { PhotoCaptionGroups } from '../../utils/photoCaptions'
+import type { CaptionedPhoto } from '../../utils/photoCaptions'
 
 export const getMessagesAfter = async function* (
   channelName: string,
@@ -14,6 +16,26 @@ export const getMessagesAfter = async function* (
   logger: Logger,
 ): AsyncGenerator<TAmqpImageDataChannelMessage, void, unknown> {
   let pageNumber = 0
+  const photos = new PhotoCaptionGroups(Boolean(withText))
+  const chats: Record<string, string> = {}
+  const emitPhotos = async function* (
+    batch: CaptionedPhoto[],
+  ): AsyncGenerator<TAmqpImageDataChannelMessage> {
+    for (const { message, sourceText } of batch) {
+      const photoId = message.media?.photo?.id
+      if (!photoId) continue
+      const forwardedFrom = chats[String(message.fwd_from?.from_id)]
+      if (forwardedFrom) {
+        const db = await getDbConnection()
+        try {
+          await insertChannelSuggestion(db, forwardedFrom)
+        } finally {
+          await db.close()
+        }
+      }
+      yield { channelName, messageId: message.id, photoId, date: message.date, sourceText }
+    }
+  }
   loop: while (true) {
     const url =
       process.env.TG_API_ENDPOINT +
@@ -43,10 +65,10 @@ export const getMessagesAfter = async function* (
       throw new Error(`❌ ${channelName} ${timestamp} ${JSON.stringify(responseJson.errors)}`)
     }
     if (responseJson.response.messages.length === 0) {
+      yield* emitPhotos(photos.flush())
       logger.error(`Channel @${channelName} is empty`)
       break loop
     }
-    const chats: Record<string, string> = {}
     for (const chat of responseJson.response.chats) {
       if (!chat.broadcast) continue
       chats['-100' + chat.id] = chat.username
@@ -54,25 +76,14 @@ export const getMessagesAfter = async function* (
     for (const message of responseJson.response.messages) {
       if (message.date <= timestamp) {
         // assuming they are ordered by message.date, decreasing
-        break loop
-      }
-      const messageId = message.id
-      if (!message.media || !message.media.photo) continue
-      if (message.media.photo.id) {
-        const forwardedFrom = chats[message?.fwd_from?.from_id]
-        if (forwardedFrom) {
-          const db = await getDbConnection()
-          await insertChannelSuggestion(db, forwardedFrom)
-          await db.close()
+        yield* emitPhotos(photos.push(message, false))
+        if (!photos.hasPendingPhotos) {
+          yield* emitPhotos(photos.flush())
+          break loop
         }
-        yield {
-          channelName,
-          messageId,
-          photoId: message.media.photo.id,
-          date: message.date,
-          sourceText: withText && message.message ? message.message : undefined,
-        }
+        continue
       }
+      yield* emitPhotos(photos.push(message))
     }
     pageNumber++
     await delay(TG_API_RATE_LIMIT)

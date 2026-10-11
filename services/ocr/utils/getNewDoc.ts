@@ -5,7 +5,7 @@ export const getNewDoc = (
   texts: Record<'eng', string>,
 ): TMemeEntity => {
   const eng = payload.sourceText
-    ? [payload.sourceText, texts.eng].join('\n').slice(0, 1024)
+    ? [payload.sourceText, texts.eng].filter(text => text !== '').join('\n')
     : texts.eng
   const doc = {
     timestamp: Math.floor(Date.now() / 1000),

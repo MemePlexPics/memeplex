@@ -15,16 +15,12 @@ export const onPhotoMessage = async (
   let text = caption
   if (media_group_id) {
     const mediaGroupData = ctx.sessionInMemory.suggestedMemeTextByMediaGroupId
-    if (mediaGroupData) {
-      if (!caption) {
-        if (mediaGroupData[0] === media_group_id) {
-          text = mediaGroupData[1]
-        } else {
-          ctx.sessionInMemory.suggestedMemeTextByMediaGroupId = undefined
-        }
-      }
-    } else if (caption) {
+    if (caption) {
       ctx.sessionInMemory.suggestedMemeTextByMediaGroupId = [media_group_id, caption]
+    } else if (mediaGroupData?.[0] === media_group_id) {
+      text = mediaGroupData[1]
+    } else {
+      ctx.sessionInMemory.suggestedMemeTextByMediaGroupId = undefined
     }
   }
   const photoEntity = photo.at(-1)
@@ -33,12 +29,15 @@ export const onPhotoMessage = async (
   }
   const db = await getDbConnection()
   // TODO: move it out
-  await db.insert(botMemeSuggestions).ignore().values({
-    userId: ctx.from.id,
-    fileId: photoEntity.file_id,
-    messageId: message_id,
-    text,
-  })
+  await db
+    .insert(botMemeSuggestions)
+    .values({
+      userId: ctx.from.id,
+      fileId: photoEntity.file_id,
+      messageId: message_id,
+      text: text ?? null,
+    })
+    .onDuplicateKeyUpdate({ set: { text: text ?? null } })
   const [suggestedMeme] = await db
     .select({ id: botMemeSuggestions.id })
     .from(botMemeSuggestions)
