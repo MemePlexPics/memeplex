@@ -39,6 +39,16 @@ export const ocr = async (logger: Logger) => {
       }
       receiveImageFileTimeout(600_000, logger, msg)
       const payload: TAmqpImageFileChannelMessage = JSON.parse(msg.content.toString())
+      try {
+        await fs.access(payload.fileName)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        // A missing input cannot succeed on retry and would block every image behind it.
+        receiveImageFileCh.ack(msg)
+        receiveImageFileClearTimeout()
+        logger.warn(`Skipping missing image: ${payload.fileName}`)
+        continue
+      }
       let texts: Record<'eng', string>
       try {
         texts = await recogniseText(payload, logger)
