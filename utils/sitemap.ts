@@ -54,7 +54,6 @@ async function* dailyEntries(client: Client, start: number, origin: string) {
       scroll: SCROLL_KEEP_ALIVE,
       sort: ['_doc'],
       _source: false,
-      track_total_hits: false,
       allow_partial_search_results: false,
       query: {
         range: {

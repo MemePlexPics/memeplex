@@ -16,6 +16,7 @@ type Response = {
 type SearchRequest = {
   size: number
   scroll?: string
+  track_total_hits?: boolean | number
   query?: { range?: { timestamp: { gte: string; lt: string; format: string } } }
 }
 
@@ -41,6 +42,9 @@ const elastic = (documents: Document[]) => {
       const oldest = documents.reduce<Document | undefined>((oldest, doc) =>
         !oldest || doc.timestamp < oldest.timestamp ? doc : oldest, undefined)
       return response(oldest ? [{ _id: oldest.id, _source: { timestamp: oldest.timestamp } }] : [])
+    }
+    if (request.track_total_hits === false) {
+      throw new Error('disabling track_total_hits is not allowed in a scroll context')
     }
     const range = request.query!.range!.timestamp
     const matches = documents.filter(doc => doc.timestamp >= Number(range.gte) && doc.timestamp < Number(range.lt))
