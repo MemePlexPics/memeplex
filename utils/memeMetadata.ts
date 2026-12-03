@@ -1,3 +1,18 @@
+const MAX_MEME_TITLE_LENGTH = 60
+
+export const getMemeTitle = (text?: string) => {
+  const normalized = text?.replace(/\s+/g, ' ').trim() || 'Meme'
+  let end = 0
+  let lastCharacterStart = 0
+  for (let length = 0; length < MAX_MEME_TITLE_LENGTH && end < normalized.length; length++) {
+    lastCharacterStart = end
+    end += normalized.codePointAt(end)! > 0xffff ? 2 : 1
+  }
+  return end < normalized.length
+    ? normalized.slice(0, lastCharacterStart).trimEnd() + '…'
+    : normalized
+}
+
 export const getMemeBreadcrumbs = (id: string, origin: string) => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',

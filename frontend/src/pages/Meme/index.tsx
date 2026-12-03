@@ -2,7 +2,7 @@ import { faTrash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import stylex from '@stylexjs/stylex'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 
@@ -24,7 +24,7 @@ import { dialogConfirmationAtom } from '../../store/atoms/dialogConfirmationAtom
 import { IMeme } from '../../types'
 import { EMemeState } from '../../types/enums'
 import { getUrl } from '../../utils'
-import { getMemeBreadcrumbs } from '../../../../utils/memeMetadata'
+import { getMemeBreadcrumbs, getMemeTitle } from '../../../../utils/memeMetadata'
 
 import { pageOptionsDefault } from '../Home/hooks/constants'
 
@@ -37,7 +37,6 @@ export const MemePage = () => {
   const password = useAtomValue(adminPasswordAtom)
   const [memes, setMemes] = useAtom(memesAtom)
   const setNotification = useNotification()
-  const { title } = useTitle(['Meme'])
   const setDialog = useSetAtom(dialogConfirmationAtom)
   const isAdmin = !!localStorage.getItem('isAdmin')
   const [isMemeActionShown, setIsMemeActionShown] = useState(false)
@@ -54,15 +53,19 @@ export const MemePage = () => {
       return memes.length ? memes.find(meme => meme.id === id) || null : null
     },
   })
+  const meme = request.data?.id === id ? request.data : null
+  const memeText = meme?.text.eng
+  const titles = useMemo(() => [getMemeTitle(memeText)], [memeText])
+  const { title } = useTitle(titles)
 
   useMeta([
     {
       name: 'og:description',
-      content: request.data?.text.eng || '',
+      content: memeText || '',
     },
     {
       name: 'description',
-      content: request.data?.text.eng || '',
+      content: memeText || '',
     },
     {
       name: 'og:title',
@@ -74,7 +77,7 @@ export const MemePage = () => {
     },
     {
       name: 'og:image',
-      content: request.data ? new URL('/' + request.data.fileName, window.location.origin).href : '',
+      content: meme ? new URL('/' + meme.fileName, window.location.origin).href : '',
     },
   ])
 
