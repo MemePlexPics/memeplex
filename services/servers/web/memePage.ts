@@ -1,6 +1,6 @@
 import { errors } from '@elastic/elasticsearch'
 import type { RequestHandler } from 'express'
-import { getMemeBreadcrumbs } from '../../../utils/memeMetadata'
+import { getMemeBreadcrumbs, getMemeTitle } from '../../../utils/memeMetadata'
 
 type MemePreview = {
   fileName: string
@@ -20,6 +20,7 @@ export const createMemePageHandler = (
 ): RequestHandler => async (req, res, next) => {
   try {
     const meme = await loadMeme(req.params.id)
+    const title = escapeAttribute(`${getMemeTitle(meme.text.eng)} | MemePlex`)
     const description = escapeAttribute(meme.text.eng)
     const image = escapeAttribute(new URL('/' + meme.fileName, origin).href)
     const pageUrl = new URL('/memes/' + encodeURIComponent(req.params.id), origin).href
@@ -28,7 +29,7 @@ export const createMemePageHandler = (
     const metadata = `<meta name="description" content="${description}" />
     <meta name="robots" content="max-image-preview:large" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Meme | MemePlex" />
+    <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${url}" />
     <meta property="og:image" content="${image}" />
@@ -36,7 +37,7 @@ export const createMemePageHandler = (
     <link rel="canonical" href="${url}" />
     <script id="meme-breadcrumbs" type="application/ld+json">${breadcrumbs}</script>`
     res.type('html').send(html
-      .replace('<title>MemePlex</title>', '<title>Meme | MemePlex</title>')
+      .replace('<title>MemePlex</title>', () => `<title>${title}</title>`)
       .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/, () => metadata))
   } catch (error) {
     if (error instanceof errors.ResponseError && error.statusCode === 404) {

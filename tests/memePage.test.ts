@@ -11,6 +11,21 @@ import { createMemePageHandler } from '../services/servers/web/memePage'
 let server: Server
 let baseUrl: string
 const text = 'Кот говорит: "Привет" & <script>alert(1)</script>\nЦена $& — 100'
+const titleCases = [
+  { id: 'short', text: '  A cat\n\twalks into a bar  ', title: 'A cat walks into a bar' },
+  { id: 'long', text: '猫'.repeat(80), title: '猫'.repeat(59) + '…' },
+  { id: 'emoji', text: '😀'.repeat(80), title: '😀'.repeat(59) + '…' },
+  { id: 'special', text: '"<&> \' $& $$ $` $\'', title: '"<&> \' $& $$ $` $\'' },
+  { id: 'empty', text: '', title: 'Meme' },
+  { id: 'whitespace', text: ' \n\t\r\u00a0 ', title: 'Meme' },
+]
+const htmlEntities: Record<string, string> = {
+  '&amp;': '&',
+  '&quot;': '"',
+  '&lt;': '<',
+  '&gt;': '>',
+}
+const decodeHtml = (value: string) => value.replace(/&(amp|quot|lt|gt);/g, entity => htmlEntities[entity])
 
 beforeAll(async () => {
   const app = express()
@@ -27,7 +42,7 @@ beforeAll(async () => {
     if (id === 'unavailable') throw new Error('Search unavailable')
     return {
       fileName: `data/media/${id}.jpg`,
-      text: { eng: id === 'empty' ? '' : text },
+      text: { eng: titleCases.find(meme => meme.id === id)?.text ?? text },
     }
   }))
   const handleError: ErrorRequestHandler = (_error, _req, res, _next) => {
@@ -51,12 +66,26 @@ it('serves escaped meme text and an absolute image preview without JavaScript', 
   const escaped = 'Кот говорит: &quot;Привет&quot; &amp; &lt;script&gt;alert(1)&lt;/script&gt;\nЦена $&amp; — 100'
   expect(html).toContain(`<meta name="description" content="${escaped}" />`)
   expect(html).toContain(`<meta property="og:description" content="${escaped}" />`)
+  const title = decodeHtml(html.match(/<title>([^]*?)<\/title>/)![1])
+  const ogTitle = decodeHtml(html.match(/<meta property="og:title" content="([^"]*)" \/>/)![1])
+  expect(title).toBe('Кот говорит: "Привет" & <script>alert(1)</script> Цена $& —… | MemePlex')
+  expect(ogTitle).toBe(title)
   expect(html).not.toContain('Поисковая система мемов из Телеграма')
   expect(html).not.toContain('<script>alert(1)</script>')
   expect(html).toContain('<meta property="og:image" content="https://memeplex.pics/data/media/cat.jpg" />')
   expect(html).toContain('<meta property="og:url" content="https://memeplex.pics/memes/cat" />')
   expect(html).toContain('max-image-preview:large')
   expect(html).toContain('summary_large_image')
+})
+
+it.each(titleCases)('serves the $id title with unabridged descriptions', async meme => {
+  const html = await (await fetch(`${baseUrl}/memes/${meme.id}`)).text()
+  const title = decodeHtml(html.match(/<title>([^]*?)<\/title>/)![1])
+  const ogTitle = decodeHtml(html.match(/<meta property="og:title" content="([^"]*)" \/>/)![1])
+  expect(title).toBe(`${meme.title} | MemePlex`)
+  expect(ogTitle).toBe(title)
+  expect(decodeHtml(html.match(/<meta name="description" content="([^"]*)" \/>/)![1])).toBe(meme.text)
+  expect(decodeHtml(html.match(/<meta property="og:description" content="([^"]*)" \/>/)![1])).toBe(meme.text)
 })
 
 it('identifies the full meme path in canonical and breadcrumb metadata', async () => {
@@ -84,9 +113,11 @@ it('keeps unusual meme IDs inside JSON data and URL path segments', async () => 
   expect(html).not.toContain(id)
 })
 
-it('does not reuse another meme description or image when OCR text is empty', async () => {
+it('does not reuse another meme title, description or image when OCR text is empty', async () => {
   await fetch(`${baseUrl}/memes/cat`)
   const html = await (await fetch(`${baseUrl}/memes/empty`)).text()
+  expect(html).toContain('<title>Meme | MemePlex</title>')
+  expect(html).toContain('<meta property="og:title" content="Meme | MemePlex" />')
   expect(html).toContain('<meta name="description" content="" />')
   expect(html).toContain('<meta property="og:image" content="https://memeplex.pics/data/media/empty.jpg" />')
   expect(html).not.toContain('Кот говорит')
