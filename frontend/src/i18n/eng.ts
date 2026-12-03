@@ -15,6 +15,9 @@ export const eng: TI18nLocalization = {
     botUsername: '@username',
   },
   label: {
+    englishOnly: 'English only',
+    englishOnlyHelp:
+      'Excludes memes with any Cyrillic text, including mixed-language text. Not language detection.',
     featuredChannels: 'Featured channels',
     addFeaturedChannel: 'Add featured channel',
     text: 'Text',

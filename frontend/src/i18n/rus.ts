@@ -13,6 +13,9 @@ export const rus = {
     botUsername: '@username',
   },
   label: {
+    englishOnly: 'Только на английском',
+    englishOnlyHelp:
+      'Исключает мемы с любым текстом на кириллице, в том числе смешанным. Это не определение языка.',
     featuredChannels: 'Избранные каналы',
     addFeaturedChannel: 'Добавить избранный канал',
     text: 'Текст',

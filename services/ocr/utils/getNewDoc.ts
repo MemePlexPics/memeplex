@@ -1,4 +1,5 @@
 import type { TAmqpImageFileChannelMessage, TMemeEntity } from '../../types'
+import { containsCyrillic } from '../../../utils/containsCyrillic'
 
 export const getNewDoc = (
   payload: TAmqpImageFileChannelMessage,
@@ -14,6 +15,7 @@ export const getNewDoc = (
     messageId: payload.messageId,
     date: payload.date,
     eng,
+    hasCyrillic: containsCyrillic(eng),
   }
 
   return doc

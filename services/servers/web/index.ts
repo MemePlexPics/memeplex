@@ -31,6 +31,7 @@ import { adminRouter } from './routers'
 import type { TRequestHandler, TResponseLocals } from './routers/admin/types'
 import { createMemePageHandler } from './memePage'
 import type { ParamsDictionary, Query } from 'express-serve-static-core'
+import { searchPreferences } from './searchPreferences'
 
 const app = express()
 
@@ -55,6 +56,7 @@ app.use(express.json())
 app.set('trust proxy', true)
 app.set('elasticClient', client)
 app.use('/admin', adminRouter)
+app.get('/searchPreferences', searchPreferences)
 
 const handleMethodError = async (error: Error) => {
   await logError(logger, error)
@@ -109,7 +111,14 @@ app.get('/search', async (req, res) => {
   }
   const query = req.query.query.slice(0, MAX_SEARCH_QUERY_LENGTH)
   const page = parseInt(req.query.page)
-  const result = await searchMemes(client, query, page, SEARCH_PAGE_SIZE)
+  const result = await searchMemes(
+    client,
+    query,
+    page,
+    SEARCH_PAGE_SIZE,
+    undefined,
+    req.query.englishOnly === 'true',
+  )
   return res.send(result)
 })
 
@@ -124,6 +133,7 @@ app.get('/getLatest', async (req, res) => {
     to ? Number(to) : undefined,
     SEARCH_PAGE_SIZE,
     typeof filters === 'string' ? filters : undefined,
+    req.query.englishOnly === 'true',
   )
   return res.send(response)
 })

@@ -9,6 +9,7 @@ export const searchMemes = async (
   page: number,
   size: number,
   abortController?: AbortController,
+  englishOnly = false,
 ) => {
   const from = (page - 1) * size
 
@@ -19,6 +20,7 @@ export const searchMemes = async (
       size,
       query: {
         bool: {
+          ...(englishOnly ? { filter: { term: { hasCyrillic: false } } } : {}),
           must_not: [
             {
               match: {

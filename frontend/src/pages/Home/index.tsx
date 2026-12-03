@@ -13,6 +13,7 @@ import { useMeta, useTitle } from '../../hooks'
 
 import { pageOptionsAtom } from '../../store/atoms'
 
+import { useEnglishOnly } from './hooks/useEnglishOnly'
 import { useMemes } from './hooks/useMemes'
 
 import { s } from './style'
@@ -22,7 +23,8 @@ import { calculateHowManyObjectFit } from '@/utils'
 export const HomePage = () => {
   const { t } = useTranslation()
   const [query, setQuery] = useState(useAtomValue(pageOptionsAtom).query)
-  const data = useMemes(query)
+  const { englishOnly, ready, setEnglishOnly } = useEnglishOnly()
+  const data = useMemes(query, englishOnly, ready)
   const { title } = useTitle([])
   const visualMemesContainerWidth = useRef(
     calculateHowManyObjectFit((window.innerWidth - 288) * 0.9, 300, 14).supposedWidth,
@@ -56,6 +58,8 @@ export const HomePage = () => {
       <MemeSearchForm
         query={query}
         onUpdate={setQuery}
+        englishOnly={englishOnly}
+        onEnglishOnlyChange={setEnglishOnly}
       />
       {!query ? (
         <div
