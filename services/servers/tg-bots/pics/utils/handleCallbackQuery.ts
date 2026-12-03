@@ -14,6 +14,7 @@ import { buyPremiumState } from '../states'
 import { onBotCommandGetLatest, onBotRecieveText } from '../handlers'
 import type { CallbackQuery, Update } from 'telegraf/typings/core/types/typegram'
 import { telegramChat } from '../../../../../constants'
+import { requireSearchSubscriptions } from './requireSearchSubscriptions'
 
 export const handleCallbackQuery = async (
   ctx: TTelegrafContext<Update.CallbackQueryUpdate<CallbackQuery>>,
@@ -78,6 +79,7 @@ export const handleCallbackQuery = async (
     return
   }
   if (state === ECallback.SEARCH_NEXT_PAGE) {
+    if (!(await requireSearchSubscriptions(ctx))) return
     if (!ctx.session.search.query) {
       throw new Error(
         `Requested more memes without query in a session: ${JSON.stringify(ctx.session.search, null, 2)}`,

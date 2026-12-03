@@ -4,10 +4,12 @@ import { getTranslation } from '../i18n'
 import type { TTelegrafContext } from '../types'
 import { MAX_SEARCH_QUERY_LENGTH } from '../../../../../constants'
 import { QUERY_REDUNDANT_WORDS } from '../../../../../constants/publisher'
+import { requireSearchSubscriptions } from '../utils/requireSearchSubscriptions'
 
 export const handleMemeSearchRequest = async (
   ctx: TTelegrafContext<Update.MessageUpdate<Message.TextMessage>>,
 ) => {
+  if (!(await requireSearchSubscriptions(ctx))) return
   ctx.session.search = {
     nextPage: null,
     query: null,

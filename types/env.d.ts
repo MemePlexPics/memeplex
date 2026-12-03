@@ -32,6 +32,7 @@ declare global {
   namespace NodeJS {
     interface ProcessEnv extends Record<EnvKeys, string> {
       ENVIRONMENT?: 'TESTING' | 'DEVELOPMENT' | 'PRODUCTION'
+      REQUIRED_SUB_BOT_CHANNELS?: string
       GF_AUTH_ANONYMOUS_ENABLED?: string
       GF_AUTH_ANONYMOUS_ORG_ROLE?: string
       GF_AUTH_DISABLE_LOGIN_FORM?: string

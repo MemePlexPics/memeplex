@@ -2,6 +2,8 @@ import { MAX_FREE_USER_CHANNEL_SUBS } from '../../../../../constants'
 
 export const ru = {
   message: {
+    requiredSearchSubscriptions: (channels: string) =>
+      `Чтобы использовать бота, подпишитесь на каналы: ${channels}`,
     start: () => `
 Добро пожаловать в @MemePlexBot, поисковую систему для мемов!
 

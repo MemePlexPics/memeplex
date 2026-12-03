@@ -3,6 +3,8 @@ import type { Translation } from './types'
 
 export const en: Translation = {
   message: {
+    requiredSearchSubscriptions: channels =>
+      `Subscribe to these channels to use this bot: ${channels}`,
     start: () => `Welcome to @MemePlexBot, a search engine for memes!
 
 The bot indexes Telegram meme channels and reads text from images.
