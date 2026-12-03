@@ -268,3 +268,149 @@ it('blocks in-bot pagination after the trial without changing search state, then
   await handleCallbackQuery(callbackCtx)
   expect(onBotRecieveText).toHaveBeenCalledWith(callbackCtx, 'cat')
 })
+
+it('passes at exactly three seconds without caching the pass or spending the trial', async () => {
+  jest.useFakeTimers()
+  const { ctx, reply, getChatMember } = context()
+  const pending = Promise.withResolvers<ChatMember>()
+  getChatMember.mockReturnValueOnce(pending.promise)
+  const gate = createSearchSubscriptionGate('channel1')
+  const settled = jest.fn()
+  const result = gate(ctx).then(settled)
+  await jest.advanceTimersByTimeAsync(2_999)
+  expect(settled).not.toHaveBeenCalled()
+  await jest.advanceTimersByTimeAsync(1)
+  await result
+  expect(settled).toHaveBeenCalledWith(true)
+  expect(ctx.session.usedSearchSubscriptionTrial).toBeUndefined()
+  expect(reply).not.toHaveBeenCalled()
+
+  await expect(gate(ctx)).resolves.toBe(true)
+  await expect(gate(ctx)).resolves.toBe(false)
+  expect(reply).toHaveBeenCalledTimes(1)
+  pending.resolve(member('administrator'))
+  await jest.advanceTimersByTimeAsync(0)
+  expect(reply).toHaveBeenCalledTimes(1)
+})
+
+it.each([99, 1])(
+  'continues the request after a timeout waiting for ID %s and caches a late subscription',
+  async pendingId => {
+    jest.useFakeTimers()
+    const { ctx, getChatMember } = context()
+    const pending = Promise.withResolvers<ChatMember>()
+    getChatMember.mockImplementation(async (_channel, userId) =>
+      userId === pendingId ? pending.promise : member('administrator'),
+    )
+    const gate = createSearchSubscriptionGate('channel1')
+    const result = gate(ctx)
+    await jest.advanceTimersByTimeAsync(3_000)
+    await expect(result).resolves.toBe(true)
+    pending.resolve(member('administrator'))
+    await jest.advanceTimersByTimeAsync(0)
+    expect(getChatMember).toHaveBeenCalledWith('@channel1', ctx.from.id)
+    getChatMember.mockClear().mockRejectedValue(new Error('unavailable'))
+    await expect(gate(ctx)).resolves.toBe(true)
+    expect(getChatMember).not.toHaveBeenCalled()
+    expect(ctx.session.usedSearchSubscriptionTrial).toBeUndefined()
+
+    getChatMember.mockImplementation(async (_channel, userId) =>
+      member(userId === 99 ? 'administrator' : 'left'),
+    )
+    await jest.advanceTimersByTimeAsync(month)
+    await expect(gate(ctx)).resolves.toBe(true)
+    await expect(gate(ctx)).resolves.toBe(false)
+  },
+)
+
+it.each(['left', 'error'])(
+  'does not send a delayed refusal or spend the trial after a late %s result',
+  async outcome => {
+    jest.useFakeTimers()
+    const { ctx, reply, getChatMember } = context()
+    const pending = Promise.withResolvers<ChatMember>()
+    getChatMember
+      .mockResolvedValueOnce(member('administrator'))
+      .mockReturnValueOnce(pending.promise)
+    const gate = createSearchSubscriptionGate('channel1')
+    const result = gate(ctx)
+    await jest.advanceTimersByTimeAsync(3_000)
+    await expect(result).resolves.toBe(true)
+    if (outcome === 'error') pending.reject(new Error('late failure'))
+    else pending.resolve(member(outcome))
+    await jest.advanceTimersByTimeAsync(0)
+    expect(reply).not.toHaveBeenCalled()
+    expect(ctx.session.usedSearchSubscriptionTrial).toBeUndefined()
+    await expect(gate(ctx)).resolves.toBe(true)
+    await expect(gate(ctx)).resolves.toBe(false)
+  },
+)
+
+it('uses one deadline across channels and continues checking the remaining channels afterwards', async () => {
+  jest.useFakeTimers()
+  const { ctx, reply, getChatMember } = context()
+  ctx.session.usedSearchSubscriptionTrial = true
+  const pending = Promise.withResolvers<ChatMember>()
+  const firstChannel = Promise.withResolvers<ChatMember>()
+  getChatMember.mockImplementation(async (channel, userId) => {
+    if (userId === 99) return member('administrator')
+    if (channel === '@channel1') {
+      return firstChannel.promise
+    }
+    if (channel === '@channel2') return pending.promise
+    return member('member')
+  })
+  const gate = createSearchSubscriptionGate('channel1,channel2,channel3')
+  const result = gate(ctx)
+  await jest.advanceTimersByTimeAsync(2_000)
+  firstChannel.resolve(member('left'))
+  await jest.advanceTimersByTimeAsync(1_000)
+  await expect(result).resolves.toBe(true)
+  expect(reply).not.toHaveBeenCalled()
+  pending.resolve(member('member'))
+  await jest.advanceTimersByTimeAsync(0)
+  getChatMember.mockClear().mockImplementation(async (channel, userId) => {
+    if (channel !== '@channel1') throw new Error('unavailable')
+    return member(userId === 99 ? 'administrator' : 'left')
+  })
+  await expect(gate(ctx)).resolves.toBe(false)
+  expect(reply).toHaveBeenCalledWith('Subscribe to these channels to use this bot: @channel1')
+  expect(getChatMember).toHaveBeenCalledTimes(2)
+})
+
+it('includes premium lookup in the deadline and still processes later membership results', async () => {
+  jest.useFakeTimers()
+  const { ctx, getChatMember } = context()
+  const premium = Promise.withResolvers<boolean>()
+  ctx.hasPremiumSubscription = premium.promise
+  getChatMember.mockResolvedValue(member('administrator'))
+  const gate = createSearchSubscriptionGate('channel1')
+  const result = gate(ctx)
+  await jest.advanceTimersByTimeAsync(3_000)
+  await expect(result).resolves.toBe(true)
+  expect(getChatMember).not.toHaveBeenCalled()
+  premium.resolve(false)
+  await jest.advanceTimersByTimeAsync(0)
+  getChatMember.mockClear().mockRejectedValue(new Error('unavailable'))
+  await expect(gate(ctx)).resolves.toBe(true)
+  expect(getChatMember).not.toHaveBeenCalled()
+})
+
+it('lets the message handler search after the deadline without a delayed refusal', async () => {
+  jest.useFakeTimers()
+  const { ctx, reply, getChatMember } = context()
+  ctx.from.id = 42
+  ctx.session.usedSearchSubscriptionTrial = true
+  const pending = Promise.withResolvers<ChatMember>()
+  getChatMember.mockReturnValueOnce(pending.promise)
+  const result = handleMemeSearchRequest(
+    ctx as TTelegrafContext<Update.MessageUpdate<Message.TextMessage>>,
+  )
+  await jest.advanceTimersByTimeAsync(3_000)
+  await result
+  expect(onBotRecieveText).toHaveBeenCalledWith(ctx, 'cat')
+  pending.resolve(member('administrator'))
+  await jest.advanceTimersByTimeAsync(0)
+  expect(reply).not.toHaveBeenCalled()
+  expect(onBotRecieveText).toHaveBeenCalledTimes(1)
+})

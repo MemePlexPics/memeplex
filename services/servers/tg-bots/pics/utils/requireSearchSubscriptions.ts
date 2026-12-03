@@ -3,6 +3,7 @@ import { getTranslation } from '../i18n'
 import type { TTelegrafContext } from '../types'
 
 const CACHE_TTL = 30 * 24 * 60 * 60 * 1000
+const GATE_TIMEOUT = 3_000
 
 export const createSearchSubscriptionGate = (requiredChannels?: string) => {
   const channels = [
@@ -16,12 +17,11 @@ export const createSearchSubscriptionGate = (requiredChannels?: string) => {
   const subscriptions = new Map<string, number>()
   let pruneAt = Date.now() + CACHE_TTL
 
-  return async (ctx: TTelegrafContext): Promise<boolean> => {
-    if (ctx.inlineQuery || channels.length === 0) return true
+  const findMissingSubscriptions = async (ctx: TTelegrafContext) => {
     try {
-      if (await ctx.hasPremiumSubscription) return true
+      if (await ctx.hasPremiumSubscription) return
     } catch {
-      return true
+      return
     }
 
     const now = Date.now()
@@ -60,8 +60,19 @@ export const createSearchSubscriptionGate = (requiredChannels?: string) => {
         continue
       }
     }
+    return missing
+  }
 
-    if (missing.length === 0) return true
+  return async (ctx: TTelegrafContext): Promise<boolean> => {
+    if (ctx.inlineQuery || channels.length === 0) return true
+    const timeout = Promise.withResolvers<undefined>()
+    const timer = setTimeout(timeout.resolve, GATE_TIMEOUT)
+    const missing = await Promise.race([
+      findMissingSubscriptions(ctx),
+      timeout.promise,
+    ]).finally(() => clearTimeout(timer))
+
+    if (!missing?.length) return true
     if (!ctx.session.usedSearchSubscriptionTrial) {
       ctx.session.usedSearchSubscriptionTrial = true
       return true
