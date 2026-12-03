@@ -9,6 +9,7 @@ export type TTelegrafSession = {
   }
   state: EState
   premiumUntil?: number
+  usedSearchSubscriptionTrial?: boolean
   pagination?: {
     page: number
   }
