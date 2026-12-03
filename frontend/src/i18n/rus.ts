@@ -14,14 +14,11 @@ export const rus = {
   },
   label: {
     englishOnly: 'Только на английском',
-    englishOnlyHelp:
-      'Исключает мемы с любым текстом на кириллице, в том числе смешанным. Это не определение языка.',
     featuredChannels: 'Избранные каналы',
     addFeaturedChannel: 'Добавить избранный канал',
     text: 'Текст',
     source: 'Источник',
     nothingFound: 'Ничего не найдено',
-    noMatchingMemesLoaded: 'Среди загруженных мемов нет подходящих.',
     errorOccured: 'Произошла ошибка. Пожалуйста, повторите попытку позже',
     suggestChannel: 'Предложить канал',
     unexistedMeme: 'Данный мем отсутствует в базе данных',
@@ -67,7 +64,6 @@ export const rus = {
   },
   button: {
     search: 'Поиск',
-    loadMore: 'Загрузить ещё',
     addYourChannelToFavorite: 'ваш канал',
     ok: 'ОК',
     cancel: 'Отмена',

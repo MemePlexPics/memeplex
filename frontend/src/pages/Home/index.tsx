@@ -9,7 +9,6 @@ import { Link } from 'react-router-dom'
 import { containsCyrillic } from '../../../../utils/containsCyrillic'
 import { FeaturedChannelList, Loader, MemeSearchForm, MemeSearchResults } from '../../components'
 
-import { Button } from '../../components/atoms'
 import { FilterMemes } from '../../components/molecules'
 import { useMeta, useTitle } from '../../hooks'
 
@@ -103,18 +102,9 @@ export const HomePage = () => {
         overPage
       />
       {ready && data.isLoaded && !data.isLoading && !visibleMemes.length ? (
-        <p {...stylex.props(s.nothingFound)}>
-          {t(data.hasMore ? 'label.noMatchingMemesLoaded' : 'label.nothingFound')}
-        </p>
+        <p {...stylex.props(s.nothingFound)}>{t('label.nothingFound')}</p>
       ) : visibleMemes.length ? (
         <MemeSearchResults memes={visibleMemes} />
-      ) : null}
-      {ready && data.hasMore ? (
-        <Button
-          value={t('button.loadMore')}
-          onClick={data.getNextPage}
-          disabled={data.isLoading}
-        />
       ) : null}
       {data.isError ? <p {...stylex.props(s.errorResponse)}>{t('label.errorOccured')}</p> : null}
     </div>

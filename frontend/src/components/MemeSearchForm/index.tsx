@@ -1,5 +1,5 @@
 import stylex from '@stylexjs/stylex'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { s } from './style'
@@ -14,7 +14,6 @@ export const MemeSearchForm = (props: {
 }) => {
   const { t } = useTranslation()
   const [query, setQuery] = useState(props.query)
-  const englishOnlyId = useId()
 
   const onClickSearch = () => {
     props.onUpdate(query)
@@ -45,11 +44,9 @@ export const MemeSearchForm = (props: {
           type='checkbox'
           checked={props.englishOnly}
           onChange={event => props.onEnglishOnlyChange(event.target.checked)}
-          aria-describedby={`${englishOnlyId}-help`}
         />
         {t('label.englishOnly')}
       </label>
-      <small id={`${englishOnlyId}-help`}>{t('label.englishOnlyHelp')}</small>
     </div>
   )
 }

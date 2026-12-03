@@ -16,14 +16,11 @@ export const eng: TI18nLocalization = {
   },
   label: {
     englishOnly: 'English only',
-    englishOnlyHelp:
-      'Excludes memes with any Cyrillic text, including mixed-language text. Not language detection.',
     featuredChannels: 'Featured channels',
     addFeaturedChannel: 'Add featured channel',
     text: 'Text',
     source: 'Source',
     nothingFound: 'Nothing found',
-    noMatchingMemesLoaded: 'No matching memes loaded yet.',
     errorOccured: 'An error occurred, please try again later',
     suggestChannel: 'Suggest channel',
     unexistedMeme: 'This meme is not in the database',
@@ -69,7 +66,6 @@ export const eng: TI18nLocalization = {
   },
   button: {
     search: 'Search',
-    loadMore: 'Load more',
     addYourChannelToFavorite: 'your channel',
     ok: 'OK',
     cancel: 'Cancel',

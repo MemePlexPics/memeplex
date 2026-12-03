@@ -49,8 +49,6 @@ export const useMemes = (query: string) => {
       return
     }
 
-    // Keep request identity, operation and pagination together until completion.
-    // A changed filter aborts this entire generation, including delayed retries.
     const controller = new AbortController()
     let retryTimer: number | undefined
     inFlight.current = true
@@ -148,7 +146,6 @@ export const useMemes = (query: string) => {
     isLoading: currentRequest ? request.state === 'loading' : !hasCache,
     isLoaded: hasCache,
     isError: currentRequest && request.state === 'error',
-    hasMore,
     getLatestUpdate,
     getNextPage,
   }
