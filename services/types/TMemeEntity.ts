@@ -5,5 +5,4 @@ export type TMemeEntity = {
   messageId: number
   date: number
   eng: string
-  hasCyrillic?: boolean
 }

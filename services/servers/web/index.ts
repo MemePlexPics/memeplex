@@ -111,14 +111,7 @@ app.get('/search', async (req, res) => {
   }
   const query = req.query.query.slice(0, MAX_SEARCH_QUERY_LENGTH)
   const page = parseInt(req.query.page)
-  const result = await searchMemes(
-    client,
-    query,
-    page,
-    SEARCH_PAGE_SIZE,
-    undefined,
-    req.query.englishOnly === 'true',
-  )
+  const result = await searchMemes(client, query, page, SEARCH_PAGE_SIZE)
   return res.send(result)
 })
 
@@ -133,7 +126,6 @@ app.get('/getLatest', async (req, res) => {
     to ? Number(to) : undefined,
     SEARCH_PAGE_SIZE,
     typeof filters === 'string' ? filters : undefined,
-    req.query.englishOnly === 'true',
   )
   return res.send(response)
 })

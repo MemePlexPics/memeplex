@@ -3,5 +3,4 @@ export type TElasticMemeEntity = {
   channelName: string
   messageId: number
   eng: string
-  hasCyrillic?: boolean
 }

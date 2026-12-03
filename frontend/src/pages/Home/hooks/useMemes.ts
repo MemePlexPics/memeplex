@@ -1,14 +1,10 @@
-import { useAtom, useAtomValue } from 'jotai'
+import { atom, useAtom, useAtomValue } from 'jotai'
 import { useEffect, useRef, useState } from 'react'
 
-import { useTranslation } from 'react-i18next'
-
-import { ENotificationType } from '../../../components/Notification/constants'
-import { useInfinityScroll, useNotification } from '../../../hooks'
+import { useInfinityScroll } from '../../../hooks'
 
 import { IGetLatest } from '../../../services/types'
 import { memesAtom, memesFilterAtom, pageOptionsAtom } from '../../../store/atoms'
-import { memesCacheKeyAtom } from '../../../store/atoms/englishOnlyAtom'
 import { getUrl } from '../../../utils'
 
 import { latestUpdateTime } from '../constants'
@@ -16,10 +12,9 @@ import { latestUpdateTime } from '../constants'
 import { EMemesOperation, pageOptionsDefault } from './constants'
 
 const searchRetryDelay = 2_000
+const memesCacheKeyAtom = atom<string | null>(null)
 
-export const useMemes = (query: string, englishOnly: boolean, ready: boolean) => {
-  const { t } = useTranslation()
-  const setNotification = useNotification()
+export const useMemes = (query: string) => {
   const [memes, setMemes] = useAtom(memesAtom)
   const [pageOptions, setPageOptions] = useAtom(pageOptionsAtom)
   const [cacheKey, setCacheKey] = useAtom(memesCacheKeyAtom)
@@ -29,14 +24,18 @@ export const useMemes = (query: string, englishOnly: boolean, ready: boolean) =>
     key: string | null
     state: 'idle' | 'loading' | 'success' | 'error'
   }>({ key: null, state: 'idle' })
-  const key = ready ? JSON.stringify([query, englishOnly, memeFilters]) : null
+  const key = JSON.stringify([query, memeFilters])
   const previousKey = useRef<string | null>(null)
   const inFlight = useRef(false)
+  const hasCache = cacheKey === key
+  const hasMore =
+    hasCache &&
+    (query ? pageOptions.currentPage <= pageOptions.totalPages : pageOptions.totalPages > 1)
 
   useEffect(() => {
     const changed = previousKey.current !== key
     previousKey.current = key
-    if (key === null || (!changed && operation === EMemesOperation.IDLE)) return
+    if (!changed && operation === EMemesOperation.IDLE) return
 
     const cached = cacheKey === key
     if (cached && (changed || operation === EMemesOperation.INIT)) {
@@ -45,10 +44,7 @@ export const useMemes = (query: string, englishOnly: boolean, ready: boolean) =>
     }
     const currentOperation = cached ? operation : EMemesOperation.REINIT
     const options = cached ? pageOptions : { ...pageOptionsDefault, query }
-    if (
-      currentOperation === EMemesOperation.NEXT &&
-      (query ? options.currentPage > options.totalPages : options.totalPages <= 1)
-    ) {
+    if (currentOperation === EMemesOperation.NEXT && !hasMore) {
       setOperation(EMemesOperation.IDLE)
       return
     }
@@ -64,9 +60,7 @@ export const useMemes = (query: string, englishOnly: boolean, ready: boolean) =>
       setPageOptions(options)
       setCacheKey(null)
     }
-    const params: Record<string, string | number | undefined> = {
-      englishOnly: String(englishOnly),
-    }
+    const params: Record<string, string | number | undefined> = {}
     if (query) {
       params.query = query
       params.page = options.currentPage
@@ -95,12 +89,6 @@ export const useMemes = (query: string, englishOnly: boolean, ready: boolean) =>
           setMemes(previous => [...result.result, ...previous])
         } else {
           setMemes(result.result)
-          if (query && result.totalPages > 1) {
-            setNotification({
-              text: t('notification.memesLeft', { number: result.total }),
-              type: ENotificationType.OK,
-            })
-          }
         }
         setPageOptions({
           ...options,
@@ -137,15 +125,15 @@ export const useMemes = (query: string, englishOnly: boolean, ready: boolean) =>
   }, [key, operation])
 
   const getLatestUpdate = () => {
-    if (ready && !query && !inFlight.current) setOperation(EMemesOperation.UPDATE)
+    if (!query && !inFlight.current) setOperation(EMemesOperation.UPDATE)
   }
 
   const getNextPage = () => {
-    if (ready && !inFlight.current) setOperation(EMemesOperation.NEXT)
+    if (hasMore && !inFlight.current) setOperation(EMemesOperation.NEXT)
   }
 
   useEffect(() => {
-    if (key === null || query) return
+    if (query) return
     const interval = setInterval(() => {
       if (document.getElementById('site-content')?.scrollTop === 0) getLatestUpdate()
     }, latestUpdateTime)
@@ -154,13 +142,13 @@ export const useMemes = (query: string, englishOnly: boolean, ready: boolean) =>
 
   useInfinityScroll(getNextPage, { element: document.getElementById('site-content') })
 
-  const hasCache = key !== null && cacheKey === key
-  const currentRequest = key !== null && request.key === key
+  const currentRequest = request.key === key
   return {
     memes: hasCache ? memes : [],
-    isLoading: key === null || (currentRequest ? request.state === 'loading' : !hasCache),
+    isLoading: currentRequest ? request.state === 'loading' : !hasCache,
     isLoaded: hasCache,
     isError: currentRequest && request.state === 'error',
+    hasMore,
     getLatestUpdate,
     getNextPage,
   }

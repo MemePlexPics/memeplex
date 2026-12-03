@@ -27,9 +27,6 @@ async function createIndex(indexName: string) {
       index: indexName,
       mappings: {
         properties: {
-          hasCyrillic: {
-            type: 'boolean',
-          },
           timestamp: {
             type: 'date',
             format: 'strict_date_optional_time||epoch_second',

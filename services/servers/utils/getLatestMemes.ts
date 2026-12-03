@@ -9,7 +9,6 @@ export const getLatestMemes = async (
   to: number | undefined,
   size: number,
   filtersString?: string,
-  englishOnly = false,
 ) => {
   const filterObject: {
     channel: string[]
@@ -55,17 +54,14 @@ export const getLatestMemes = async (
     query: {
       bool: {
         ...additionalFilter,
-        filter: [
-          {
-            range: {
-              timestamp: {
-                gt: from ? `${from}` : undefined,
-                lt: to ? `${to}` : undefined,
-              },
+        filter: {
+          range: {
+            timestamp: {
+              gt: from ? `${from}` : undefined,
+              lt: to ? `${to}` : undefined,
             },
           },
-          ...(englishOnly ? [{ term: { hasCyrillic: false } }] : []),
-        ],
+        },
       },
     },
     sort: {

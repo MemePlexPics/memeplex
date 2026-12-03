@@ -5,7 +5,6 @@
   "main": "services/memesearch.ts",
   "scripts": {
     "broadcast": "tsx scripts/broadcast.ts",
-    "backfill:meme-language": "tsx scripts/backfill-meme-language.ts",
     "lint": "eslint services/ scripts/ utils/ constants/ --fix",
     "init": "npm install && npm --prefix ./frontend install && mkdir -p logs data/{media,avatars,elastic,grafana,loki,mysql,promtail,rabbitmq,nlp} backup/elastic && cp -n .env.example .env && cp -n .mysql.env.example .mysql.env",
     "build:back": "npx webpack --progress",

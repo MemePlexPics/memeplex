@@ -12,5 +12,3 @@ export const englishOnlyDefaultAtom = atom<{
   languages: string
   englishOnly: boolean
 } | null>(null)
-
-export const memesCacheKeyAtom = atom<string | null>(null)

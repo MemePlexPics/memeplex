@@ -21,6 +21,7 @@ export const rus = {
     text: 'Текст',
     source: 'Источник',
     nothingFound: 'Ничего не найдено',
+    noMatchingMemesLoaded: 'Среди загруженных мемов нет подходящих.',
     errorOccured: 'Произошла ошибка. Пожалуйста, повторите попытку позже',
     suggestChannel: 'Предложить канал',
     unexistedMeme: 'Данный мем отсутствует в базе данных',
@@ -58,7 +59,6 @@ export const rus = {
     channelUnfeatured: 'Канал «{{channel}}» был успешно удален из избранных',
     channelFeatured: 'Канал «{{channel}}» был успешно добавлен к избранным',
     removeFeatured: 'Удалить избранный',
-    memesLeft: 'Еще {{number}} мемов',
     removeChannelMemes: 'Удалить все мемы канала @{{channel}}?',
     blacklistUpdated: 'Черный список успешно обновлен',
     premiumSet: 'Премиум для @{{username}} назначен до {{date}}',
@@ -67,6 +67,7 @@ export const rus = {
   },
   button: {
     search: 'Поиск',
+    loadMore: 'Загрузить ещё',
     addYourChannelToFavorite: 'ваш канал',
     ok: 'ОК',
     cancel: 'Отмена',
