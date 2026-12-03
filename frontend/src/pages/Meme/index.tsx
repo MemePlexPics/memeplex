@@ -24,6 +24,7 @@ import { dialogConfirmationAtom } from '../../store/atoms/dialogConfirmationAtom
 import { IMeme } from '../../types'
 import { EMemeState } from '../../types/enums'
 import { getUrl } from '../../utils'
+import { getMemeBreadcrumbs } from '../../../../utils/memeMetadata'
 
 import { pageOptionsDefault } from '../Home/hooks/constants'
 
@@ -73,9 +74,27 @@ export const MemePage = () => {
     },
     {
       name: 'og:image',
-      content: request.data?.fileName || '',
+      content: request.data ? new URL('/' + request.data.fileName, window.location.origin).href : '',
     },
   ])
+
+  useEffect(() => {
+    if (!id) return
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+      || document.createElement('link')
+    canonical.rel = 'canonical'
+    canonical.href = new URL('/memes/' + encodeURIComponent(id), window.location.origin).href
+    document.head.appendChild(canonical)
+    const breadcrumbs = document.getElementById('meme-breadcrumbs') || document.createElement('script')
+    breadcrumbs.id = 'meme-breadcrumbs'
+    breadcrumbs.setAttribute('type', 'application/ld+json')
+    breadcrumbs.textContent = JSON.stringify(getMemeBreadcrumbs(id, window.location.origin))
+    document.head.appendChild(breadcrumbs)
+    return () => {
+      canonical.remove()
+      breadcrumbs.remove()
+    }
+  }, [id])
 
   useClickOutside(imgRef, () => {
     setIsMemeActionShown(false)

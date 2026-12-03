@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from 'express'
 import express from 'express'
+import { readFile } from 'fs/promises'
 import { dirname, join } from 'path'
 import { fileURLToPath } from 'url'
 import 'dotenv/config'
@@ -28,6 +29,7 @@ import { searchMemes, getLatestMemes, getMeme, downloadTelegramChannelAvatar } f
 import winston from 'winston'
 import { adminRouter } from './routers'
 import type { TRequestHandler, TResponseLocals } from './routers/admin/types'
+import { createMemePageHandler } from './memePage'
 import type { ParamsDictionary, Query } from 'express-serve-static-core'
 
 const app = express()
@@ -89,7 +91,15 @@ TResponseLocals
   return res.status(500).send()
 }
 
-app.use(handleError)
+const memePageHtml = await readFile('frontend/dist/index.html', 'utf8')
+app.get('/memes/:id', createMemePageHandler(
+  memePageHtml,
+  `https://${process.env.MEMEPLEX_WEBSITE_DOMAIN || 'memeplex.pics'}`,
+  async id => {
+    if (!client) throw new Error('There is no working ElasticSearch instance!')
+    return getMeme(client, id)
+  },
+))
 
 app.get('/search', async (req, res) => {
   if (typeof req.query.query !== 'string' || typeof req.query.page !== 'string')
@@ -218,6 +228,7 @@ app.get('/data/avatars/:channelName', async (req, res) => {
 })
 
 app.get('/*', handle404)
+app.use(handleError)
 
 const start = async () => {
   app.listen(3080, '127.0.0.1')
