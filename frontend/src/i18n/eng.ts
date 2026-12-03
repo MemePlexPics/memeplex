@@ -15,6 +15,7 @@ export const eng: TI18nLocalization = {
     botUsername: '@username',
   },
   label: {
+    englishOnly: 'English only',
     featuredChannels: 'Featured channels',
     addFeaturedChannel: 'Add featured channel',
     text: 'Text',
@@ -57,7 +58,6 @@ export const eng: TI18nLocalization = {
     channelUnfeatured: 'The «{{channel}}» has been successfully unfeatured',
     channelFeatured: 'The «{{channel}}» has been successfully featured',
     removeFeatured: 'Remove the featured',
-    memesLeft: 'There are {{number}} more memes',
     removeChannelMemes: 'Delete all memes from @{{channel}}?',
     blacklistUpdated: 'Blacklist successfully updated',
     premiumSet: 'Premium for @{{username}} has been set until {{date}}',

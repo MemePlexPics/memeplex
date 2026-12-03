@@ -31,6 +31,7 @@ import { adminRouter } from './routers'
 import type { TRequestHandler, TResponseLocals } from './routers/admin/types'
 import { createMemePageHandler } from './memePage'
 import type { ParamsDictionary, Query } from 'express-serve-static-core'
+import { searchPreferences } from './searchPreferences'
 
 const app = express()
 
@@ -55,6 +56,7 @@ app.use(express.json())
 app.set('trust proxy', true)
 app.set('elasticClient', client)
 app.use('/admin', adminRouter)
+app.get('/searchPreferences', searchPreferences)
 
 const handleMethodError = async (error: Error) => {
   await logError(logger, error)

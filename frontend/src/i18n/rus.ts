@@ -13,6 +13,7 @@ export const rus = {
     botUsername: '@username',
   },
   label: {
+    englishOnly: 'Только на английском',
     featuredChannels: 'Избранные каналы',
     addFeaturedChannel: 'Добавить избранный канал',
     text: 'Текст',
@@ -55,7 +56,6 @@ export const rus = {
     channelUnfeatured: 'Канал «{{channel}}» был успешно удален из избранных',
     channelFeatured: 'Канал «{{channel}}» был успешно добавлен к избранным',
     removeFeatured: 'Удалить избранный',
-    memesLeft: 'Еще {{number}} мемов',
     removeChannelMemes: 'Удалить все мемы канала @{{channel}}?',
     blacklistUpdated: 'Черный список успешно обновлен',
     premiumSet: 'Премиум для @{{username}} назначен до {{date}}',
