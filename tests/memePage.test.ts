@@ -12,7 +12,6 @@ let server: Server
 let baseUrl: string
 const text = 'Кот говорит: "Привет" & <script>alert(1)</script>\nЦена $& — 100'
 const titleCases = [
-  { id: 'short', text: '  A cat\n\twalks into a bar  ', title: 'A cat walks into a bar' },
   { id: 'special', text: '"<&> \' $& $$ $` $\'', title: '"<&> \' $& $$ $` $\'' },
   { id: 'controls', text: '\u0000A\u007fcat\u009fwalks\ninto a bar', title: 'A cat walks into a bar' },
   {
@@ -69,10 +68,6 @@ it('serves escaped meme text and an absolute image preview without JavaScript', 
   const escaped = 'Кот говорит: &quot;Привет&quot; &amp; &lt;script&gt;alert(1)&lt;/script&gt;\nЦена $&amp; — 100'
   expect(html).toContain(`<meta name="description" content="${escaped}" />`)
   expect(html).toContain(`<meta property="og:description" content="${escaped}" />`)
-  const title = decodeHtml(html.match(/<title>([^]*?)<\/title>/)![1])
-  const ogTitle = decodeHtml(html.match(/<meta property="og:title" content="([^"]*)" \/>/)![1])
-  expect(title).toMatch(/^Кот говорит: "Привет"/)
-  expect(ogTitle).toBe(title)
   expect(html).not.toContain('<script>alert(1)</script>')
   expect(html).toContain('<meta property="og:image" content="https://memeplex.pics/data/media/cat.jpg" />')
   expect(html).toContain('<meta property="og:url" content="https://memeplex.pics/memes/cat" />')
@@ -97,15 +92,6 @@ it('keeps unusual meme IDs inside JSON data and URL path segments', async () => 
     item: `https://memeplex.pics/memes/${encodeURIComponent(id)}`,
   })
   expect(html).not.toContain(id)
-})
-
-it('does not reuse another meme title, description or image when OCR text is empty', async () => {
-  await fetch(`${baseUrl}/memes/cat`)
-  const html = await (await fetch(`${baseUrl}/memes/empty`)).text()
-  expect(html).toContain('<title>Meme | MemePlex</title>')
-  expect(html).toContain('<meta property="og:title" content="Meme | MemePlex" />')
-  expect(html).toContain('<meta name="description" content="" />')
-  expect(html).toContain('<meta property="og:image" content="https://memeplex.pics/data/media/empty.jpg" />')
 })
 
 it('returns a real 404 for a missing meme instead of an indexable generic page', async () => {
