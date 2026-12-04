@@ -209,6 +209,7 @@ export const MemePage = () => {
           {...stylex.props(s.memeImage)}
           ref={imgRef}
           src={'/' + request.data.fileName}
+          alt={titles[0]}
           onClick={() => {
             setIsMemeActionShown(isAdmin && !isMemeActionShown)
           }}
