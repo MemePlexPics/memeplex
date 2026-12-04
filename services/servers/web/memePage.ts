@@ -20,7 +20,8 @@ export const createMemePageHandler = (
 ): RequestHandler => async (req, res, next) => {
   try {
     const meme = await loadMeme(req.params.id)
-    const title = escapeAttribute(`${getMemeTitle(meme.text.eng)} | MemePlex`)
+    const imageTitle = escapeAttribute(getMemeTitle(meme.text.eng))
+    const title = `${imageTitle} | MemePlex`
     const description = escapeAttribute(meme.text.eng)
     const image = escapeAttribute(new URL('/' + meme.fileName, origin).href)
     const pageUrl = new URL('/memes/' + encodeURIComponent(req.params.id), origin).href
@@ -36,9 +37,14 @@ export const createMemePageHandler = (
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="${url}" />
     <script id="meme-breadcrumbs" type="application/ld+json">${breadcrumbs}</script>`
+    const content = `<main class="meme-initial-content">
+      <img src="${image}" alt="${imageTitle}" />
+      <p>${description}</p>
+    </main>`
     res.type('html').send(html
       .replace('<title>MemePlex</title>', () => `<title>${title}</title>`)
-      .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/, () => metadata))
+      .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/, () => metadata)
+      .replace('<div id="root"></div>', () => `<div id="root">${content}</div>`))
   } catch (error) {
     if (error instanceof errors.ResponseError && error.statusCode === 404) {
       res.status(404).send()

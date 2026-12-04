@@ -61,3 +61,30 @@ body {
     font-family: OpenSans, sans-serif;
     overflow: hidden;
 }
+
+.meme-initial-content {
+    color: var(--color-white);
+    display: grid;
+    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 20px;
+    width: 100%;
+}
+
+.meme-initial-content img {
+    width: 100%;
+    height: auto;
+}
+
+.meme-initial-content p {
+    font-size: var(--font-size-normal);
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+@media (orientation: portrait) {
+    .meme-initial-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

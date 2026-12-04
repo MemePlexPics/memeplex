@@ -28,6 +28,8 @@ const htmlEntities: Record<string, string> = {
   '&gt;': '>',
 }
 const decodeHtml = (value: string) => value.replace(/&(amp|quot|lt|gt);/g, entity => htmlEntities[entity])
+const initialContent = (html: string) =>
+  html.match(/<main class="meme-initial-content">([^]*?)<\/main>/)![1]
 
 beforeAll(async () => {
   const app = express()
@@ -43,7 +45,9 @@ beforeAll(async () => {
     }
     if (id === 'unavailable') throw new Error('Search unavailable')
     return {
-      fileName: `data/media/${id}.jpg`,
+      fileName: id === 'quoted-image'
+        ? 'data/media/cat" onerror="alert(1)&other.jpg'
+        : `data/media/${id}.jpg`,
       text: { eng: titleCases.find(meme => meme.id === id)?.text ?? text },
     }
   }))
@@ -71,6 +75,8 @@ it('serves escaped meme text and an absolute image preview without JavaScript', 
   expect(html).not.toContain('<script>alert(1)</script>')
   expect(html).toContain('<meta property="og:image" content="https://memeplex.pics/data/media/cat.jpg" />')
   expect(html).toContain('<meta property="og:url" content="https://memeplex.pics/memes/cat" />')
+  const content = initialContent(html)
+  expect(decodeHtml(content.match(/<p>([^]*?)<\/p>/)![1])).toBe(text)
 })
 
 it.each(titleCases)('serves the $id title with unabridged descriptions', async meme => {
@@ -81,6 +87,9 @@ it.each(titleCases)('serves the $id title with unabridged descriptions', async m
   expect(ogTitle).toBe(title)
   expect(decodeHtml(html.match(/<meta name="description" content="([^"]*)" \/>/)![1])).toBe(meme.text)
   expect(decodeHtml(html.match(/<meta property="og:description" content="([^"]*)" \/>/)![1])).toBe(meme.text)
+  const content = initialContent(html)
+  expect(decodeHtml(content.match(/alt="([^"]*)"/)![1])).toBe(meme.title)
+  expect(decodeHtml(content.match(/<p>([^]*?)<\/p>/)![1])).toBe(meme.text)
 })
 
 it('keeps unusual meme IDs inside JSON data and URL path segments', async () => {
@@ -92,6 +101,15 @@ it('keeps unusual meme IDs inside JSON data and URL path segments', async () => 
     item: `https://memeplex.pics/memes/${encodeURIComponent(id)}`,
   })
   expect(html).not.toContain(id)
+})
+
+it('keeps quotes and ampersands in image paths inside the image URL', async () => {
+  const html = await (await fetch(`${baseUrl}/memes/quoted-image`)).text()
+  const image = initialContent(html).match(/<img src="([^"]*)" alt="([^"]*)" \/>/)
+  expect(decodeHtml(image![1])).toBe(
+    'https://memeplex.pics/data/media/cat%22%20onerror=%22alert(1)&other.jpg',
+  )
+  expect(initialContent(html)).not.toContain(' onerror="')
 })
 
 it('returns a real 404 for a missing meme instead of an indexable generic page', async () => {
