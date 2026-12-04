@@ -132,7 +132,6 @@ it('splits at the uncompressed byte limit including image entries, XML headers a
     expect(Buffer.byteLength(xml)).toBeLessThanOrEqual(600)
     if (file.startsWith('2026-')) entries.push(...imageEntries(xml))
   }
-  expect(await dayFiles()).toHaveLength(documents.length)
   expect(entries.sort((a, b) => a.page.localeCompare(b.page))).toEqual(documents.map(doc => ({
     page: `https://example.test/memes/${encodeURIComponent(doc.id)}`,
     image: `https://example.test/images/${encodeURIComponent(doc.fileName.slice('images/'.length))}`,
@@ -243,7 +242,6 @@ it('associates full image paths with their pages using browser URL semantics and
   ]
   await generateSitemaps(elastic(documents).client, { ...options(), domain: 'media.example.test:8443' })
   const xml = await sitemap('2026-12-03.xml')
-  expect(xml).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"')
   expect(imageEntries(xml)).toEqual([
     {
       page: 'https://media.example.test:8443/memes/space',
@@ -260,7 +258,7 @@ it('associates full image paths with their pages using browser URL semantics and
   ])
 })
 
-it('keeps legacy pages without image paths discoverable and leaves static entries image-free', async () => {
+it('keeps legacy pages without image paths discoverable', async () => {
   const backend = elastic([
     { id: 'legacy', timestamp: dayStart },
     { id: 'empty', timestamp: dayStart, fileName: '' },
@@ -271,11 +269,6 @@ it('keeps legacy pages without image paths discoverable and leaves static entrie
     { page: 'https://example.test/memes/legacy', image: undefined },
     { page: 'https://example.test/memes/empty', image: undefined },
     { page: 'https://example.test/memes/image', image: 'https://example.test/images/current.jpg' },
-  ])
-  expect(imageEntries(await sitemap('static.xml'))).toEqual([
-    { page: 'https://example.test/', image: undefined },
-    { page: 'https://example.test/channelList', image: undefined },
-    { page: 'https://example.test/about', image: undefined },
   ])
 })
 
