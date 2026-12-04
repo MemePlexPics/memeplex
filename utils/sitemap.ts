@@ -9,7 +9,7 @@ const MAX_BYTES = 50 * 1024 * 1024
 const DAY_SECONDS = 86_400
 const SCROLL_KEEP_ALIVE = '2m'
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>\n'
-const URLSET_HEADER = `${XML_HEADER}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
+const URLSET_HEADER = `${XML_HEADER}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n`
 const URLSET_FOOTER = '</urlset>\n'
 
 const escapeXml = (value: string) => value.replace(/[&<>"']/g, character => ({
@@ -48,12 +48,12 @@ async function* dailyEntries(client: Client, start: number, origin: string) {
   let scrollId: string | undefined
   const day = new Date(start * 1000).toISOString().slice(0, 10)
   try {
-    let response = await client.search({
+    let response = await client.search<{ fileName?: string }>({
       index: ELASTIC_INDEX,
       size: 1000,
       scroll: SCROLL_KEEP_ALIVE,
       sort: ['_doc'],
-      _source: false,
+      _source: ['fileName'],
       allow_partial_search_results: false,
       query: {
         range: {
@@ -73,9 +73,13 @@ async function* dailyEntries(client: Client, start: number, origin: string) {
       for (const hit of response.hits.hits) {
         if (hit._id === undefined) throw new Error('Elasticsearch returned a meme without an ID')
         const url = `${origin}/memes/${encodeURIComponent(hit._id)}`
-        yield `  <url><loc>${escapeXml(url)}</loc><lastmod>${day}</lastmod></url>\n`
+        const fileName = hit._source?.fileName
+        const image = fileName
+          ? `<image:image><image:loc>${escapeXml(new URL(`/${fileName}`, origin).href)}</image:loc></image:image>`
+          : ''
+        yield `  <url><loc>${escapeXml(url)}</loc><lastmod>${day}</lastmod>${image}</url>\n`
       }
-      response = await client.scroll({ scroll_id: scrollId, scroll: SCROLL_KEEP_ALIVE })
+      response = await client.scroll<{ fileName?: string }>({ scroll_id: scrollId, scroll: SCROLL_KEEP_ALIVE })
     }
   } finally {
     if (scrollId) await client.clearScroll({ scroll_id: scrollId })
