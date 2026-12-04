@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { Loader } from '..'
 import { IMeme } from '../../types'
+import { getMemeTitle } from '../../../../utils/memeMetadata'
 
 import './style.css'
 
@@ -25,7 +26,7 @@ export const MemeContainer = (props: { meme: IMeme }) => {
           ref={imgRef}
           className='result-image'
           src={'/' + props.meme.fileName}
-          alt={props.meme.text.eng}
+          alt={getMemeTitle(props.meme.text.eng)}
           onLoad={() => {
             setIsLoading(false)
           }}

@@ -12,8 +12,13 @@ let server: Server
 let baseUrl: string
 const text = 'Кот говорит: "Привет" & <script>alert(1)</script>\nЦена $& — 100'
 const titleCases = [
-  { id: 'short', text: '  A cat\n\twalks into a bar  ', title: 'A cat walks into a bar' },
   { id: 'special', text: '"<&> \' $& $$ $` $\'', title: '"<&> \' $& $$ $` $\'' },
+  { id: 'controls', text: '\u0000A\u007fcat\u009fwalks\ninto a bar', title: 'A cat walks into a bar' },
+  {
+    id: 'long',
+    text: '\tThe curious cat watches birds from the kitchen window through the rain\n',
+    title: 'The curious cat watches birds from the kitchen window…',
+  },
   { id: 'empty', text: '', title: 'Meme' },
 ]
 const htmlEntities: Record<string, string> = {
