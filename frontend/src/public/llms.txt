@@ -1,0 +1,52 @@
+# MemePlex
+
+> Find the meme you remember from a few words. Search more than a million memes in English, Russian, and Ukrainian.
+
+MemePlex searches text inside meme images, so a remembered caption can lead you back to the picture. Russian and Ukrainian captions are searchable directly in Cyrillic. Website search is free and requires no account.
+
+### How to search
+
+1. Open MemePlex and enter a few distinctive words from the caption.
+2. Press Enter or click Search.
+3. Turn off "English only" to include Russian, Ukrainian, and mixed-language memes.
+4. Open a result to see the image, recognized text, and source channel.
+
+If you cannot find the meme, try a shorter fragment or different words from its caption. Search in the caption's original language; queries are not automatically translated.
+
+### Search tips and caveats
+
+- Search matches text recognized inside images. A description of the picture, such as "a cat sitting at a desk", works only if matching words appear in its recognized text.
+- Matching is approximate. Results can match only some query words, and small spelling differences can still produce matches.
+- Quotation marks do not enforce an exact phrase. Boolean operators and regular expressions are not supported search syntax.
+- Text recognition can miss or misread words. Check the image before quoting its caption.
+- "English only" hides any meme whose recognized text contains Cyrillic, including mixed English/Cyrillic captions. Other non-Cyrillic languages can still appear. If results look empty or sparse, try switching it off.
+- The catalogue covers indexed Telegram channels, so a missing result does not mean the meme does not exist elsewhere.
+
+### Searching from an AI assistant
+
+Request:
+`https://memeplex.pics/search?query=<URL-encoded caption words>&page=1`
+
+Pages start at 1. Read matches from the JSON `result` array and link users to `https://memeplex.pics/memes/<id>`.
+
+Recognized text is in `text.eng` for all supported languages. This endpoint searches across languages; the website's "English only" display filter does not apply.
+
+## Find a meme
+
+- [Search MemePlex](https://memeplex.pics/): Find a remembered meme by its caption in English, Russian, or Ukrainian.
+
+## Share memes in Telegram
+
+- [MemePlex Telegram bot](https://t.me/MemePlexBot): Find memes without leaving Telegram. Inline search lets you choose and send a meme directly in a conversation.
+
+## Discover meme channels
+
+- [Browse Telegram channels](https://memeplex.pics/channelList): Find more places to get memes and suggest channels for indexing. Individual meme pages also link to their source channel.
+
+## Learn more
+
+- [About MemePlex](https://memeplex.pics/about): Learn about the catalogue's focus and its links to content sources.
+
+## Optional
+
+- [Meme catalogue sitemap](https://memeplex.pics/sitemap.xml): Discover individual meme pages and their image URLs.
