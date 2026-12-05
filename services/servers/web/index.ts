@@ -24,6 +24,7 @@ import {
   countChannelSuggestions,
   selectActiveFeaturedChannels,
   selectBlackList,
+  insertWebAction,
 } from '../../../utils/mysql-queries'
 import { searchMemes, getLatestMemes, getMeme, downloadTelegramChannelAvatar } from '../utils'
 import winston from 'winston'
@@ -32,6 +33,7 @@ import type { TRequestHandler, TResponseLocals } from './routers/admin/types'
 import { createMemePageHandler } from './memePage'
 import type { ParamsDictionary, Query } from 'express-serve-static-core'
 import { searchPreferences } from './searchPreferences'
+import { createWebActionLogger } from './logWebAction'
 
 const app = express()
 
@@ -48,6 +50,17 @@ const logger = winston.createLogger({
   ],
 })
 const { client, reconnect } = await connectToElastic(logger)
+const logWebAction = createWebActionLogger(
+  async action => {
+    const db = await getDbConnection()
+    try {
+      await insertWebAction(db, action)
+    } finally {
+      await db.close()
+    }
+  },
+  () => logger.error('Failed to log web API action'),
+)
 
 app.use(express.static('frontend/dist'))
 app.use('/data/media', express.static('data/media'))
@@ -56,7 +69,7 @@ app.use(express.json())
 app.set('trust proxy', true)
 app.set('elasticClient', client)
 app.use('/admin', adminRouter)
-app.get('/searchPreferences', searchPreferences)
+app.get('/searchPreferences', logWebAction('search_preferences'), searchPreferences)
 
 const handleMethodError = async (error: Error) => {
   await logError(logger, error)
@@ -103,7 +116,7 @@ app.get('/memes/:id', createMemePageHandler(
   },
 ))
 
-app.get('/search', async (req, res) => {
+app.get('/search', logWebAction('search'), async (req, res) => {
   if (typeof req.query.query !== 'string' || typeof req.query.page !== 'string')
     throw new Error(`Wrong params: «${req.query}»`)
   if (!client) {
@@ -115,7 +128,7 @@ app.get('/search', async (req, res) => {
   return res.send(result)
 })
 
-app.get('/getLatest', async (req, res) => {
+app.get('/getLatest', logWebAction('latest'), async (req, res) => {
   if (!client) {
     throw new Error(`There is no working ElasticSearch instance!`)
   }
@@ -130,7 +143,7 @@ app.get('/getLatest', async (req, res) => {
   return res.send(response)
 })
 
-app.get('/getChannelList', async (req, res) => {
+app.get('/getChannelList', logWebAction('channels'), async (req, res) => {
   const { page, onlyAvailable, filter } = req.query
   const db = await getDbConnection()
   const filters = {
@@ -146,7 +159,7 @@ app.get('/getChannelList', async (req, res) => {
   })
 })
 
-app.get('/getMeme', async (req, res) => {
+app.get('/getMeme', logWebAction('meme'), async (req, res) => {
   if (!client) {
     throw new Error(`There is no working ElasticSearch instance!`)
   }
@@ -167,7 +180,7 @@ app.get('/getMeme', async (req, res) => {
   }
 })
 
-app.get('/getFeaturedChannelList', async (req, res) => {
+app.get('/getFeaturedChannelList', logWebAction('featured_channels'), async (req, res) => {
   const db = await getDbConnection()
   const channels = await selectActiveFeaturedChannels(db)
   await db.close()
@@ -176,17 +189,16 @@ app.get('/getFeaturedChannelList', async (req, res) => {
   })
 })
 
-app.post('/suggestChannel', async (req, res) => {
+app.post('/suggestChannel', logWebAction('suggest_channel'), async (req, res) => {
   const { channel } = req.body
   if (!channel || !/^[a-z0-9_]{5,32}$/i.test(channel)) return res.status(500).send()
   const db = await getDbConnection()
-  const response = await insertChannelSuggestion(db, channel)
+  await insertChannelSuggestion(db, channel)
   await db.close()
-  if (response) logger.info(`${req.ip} added @${channel} to suggested`)
   return res.send()
 })
 
-app.get('/getChannelSuggestionList', async (req, res) => {
+app.get('/getChannelSuggestionList', logWebAction('channel_suggestions'), async (req, res) => {
   const { page, filter } = req.query
   const db = await getDbConnection()
   const filters = {
@@ -201,7 +213,7 @@ app.get('/getChannelSuggestionList', async (req, res) => {
   })
 })
 
-app.get('/blacklist', async (req, res) => {
+app.get('/blacklist', logWebAction('blacklist'), async (req, res) => {
   const db = await getDbConnection()
   const blacklist = await selectBlackList(db)
   await db.close()

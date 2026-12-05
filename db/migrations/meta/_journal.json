@@ -169,6 +169,13 @@
       "when": 1791279731323,
       "tag": "0023_redundant_apocalypse",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "5",
+      "when": 1796473363988,
+      "tag": "0024_web_actions",
+      "breakpoints": true
     }
   ]
 }
