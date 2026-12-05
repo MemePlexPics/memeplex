@@ -13,7 +13,7 @@ let baseUrl: string
 beforeAll(async () => {
   const app = express()
   const logAction = createWebActionLogger(write, onError)
-  app.get('/search', logAction('search'), (_req, res) => res.json({ result: [{ id: 'meme' }] }))
+  app.get('/search', logAction, (_req, res) => res.json({ result: [{ id: 'meme' }] }))
   server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -40,10 +40,8 @@ it('records search context and country without retaining visitor identifiers', a
   expect(await response.json()).toEqual({ result: [{ id: 'meme' }] })
   expect(write).toHaveBeenCalledTimes(1)
   expect(write).toHaveBeenCalledWith({
-    action: 'search',
     query: 'cat',
     page: '2',
-    memeId: null,
     country: 'UA',
     status: 200,
   })

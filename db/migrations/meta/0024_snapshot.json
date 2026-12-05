@@ -1205,13 +1205,6 @@
           "notNull": true,
           "autoincrement": true
         },
-        "action": {
-          "name": "action",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "query": {
           "name": "query",
           "type": "varchar(255)",
@@ -1222,13 +1215,6 @@
         "page": {
           "name": "page",
           "type": "varchar(128)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "meme_id": {
-          "name": "meme_id",
-          "type": "varchar(32)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
