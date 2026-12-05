@@ -193,8 +193,9 @@ app.post('/suggestChannel', async (req, res) => {
   const { channel } = req.body
   if (!channel || !/^[a-z0-9_]{5,32}$/i.test(channel)) return res.status(500).send()
   const db = await getDbConnection()
-  await insertChannelSuggestion(db, channel)
+  const response = await insertChannelSuggestion(db, channel)
   await db.close()
+  if (response) logger.info(`${req.ip} added @${channel} to suggested`)
   return res.send()
 })
 
