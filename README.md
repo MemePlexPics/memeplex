@@ -128,3 +128,7 @@ the `Translation` type in `services/servers/tg-bots/pics/i18n`, register it in t
 language resolver, and include it in the startup metadata registration.
 
 Run the standalone localization checks with `npx jest tests/i18n.test.ts --runInBand`.
+
+## The dataset
+
+The meme dataset contains over 1M meme images (see the exact count with `/stats` in the bot). Interested in purchasing it? Contact [@klntsky](https://t.me/klntsky)
