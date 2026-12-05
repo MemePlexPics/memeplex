@@ -2,6 +2,8 @@ import stylex from '@stylexjs/stylex'
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { blacklistSchema } from '../../../../../schemas/web'
+
 import { s } from './style'
 
 import { ENotificationType } from '@/components/Notification/constants'
@@ -15,7 +17,7 @@ export const BlaclListSettings = (props: { password: string; className?: string 
   const setNotification = useNotification()
   const [blacklist, setBlacklist] = useState('')
   const { handleAdminRequest } = useAdminRequest()
-  const request = useFetch<{ words: string }>(() => getUrl('/blacklist', {}), {
+  const request = useFetch(blacklistSchema, () => getUrl('/blacklist', {}), {
     deps: [],
   })
 

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 
-export const useEventListener = <GEvent extends Event = Event>(
-  eventType: keyof WindowEventMap,
-  callback: (event: GEvent) => void,
+export const useEventListener = (
+  eventType: keyof GlobalEventHandlersEventMap,
+  callback: (event: Event) => void,
   element?: HTMLElement | Window | null,
   options?: boolean | AddEventListenerOptions,
   dependencies?: unknown[],
@@ -15,15 +15,11 @@ export const useEventListener = <GEvent extends Event = Event>(
   }, [callback])
 
   useEffect(() => {
-    const handler = (e: GEvent) => callbackRef.current(e)
-    targetElement.addEventListener(
-      eventType,
-      handler as EventListenerOrEventListenerObject,
-      options ?? {},
-    )
+    const handler = (event: Event) => callbackRef.current(event)
+    targetElement.addEventListener(eventType, handler, options)
 
     return () => {
-      targetElement.removeEventListener(eventType, handler as EventListenerOrEventListenerObject)
+      targetElement.removeEventListener(eventType, handler, options)
     }
-  }, [eventType, element, ...(dependencies ?? [])])
+  }, [eventType, element, options, ...(dependencies ?? [])])
 }

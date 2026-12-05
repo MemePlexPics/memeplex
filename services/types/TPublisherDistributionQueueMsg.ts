@@ -1,13 +1,4 @@
-import type { TMemeEntity } from '.'
+import type { z } from 'zod'
+import type { distributionMessageSchema } from '../../schemas/backendQueues'
 
-export type TPublisherDistributionQueueMsg = {
-  userId: number
-  memeId: string
-  document: Pick<TMemeEntity, 'fileName' | 'channelName' | 'messageId'>
-  keywords: string[]
-  topicIds: number[]
-  topicKeywords: Record<string, number>
-  channelIdsByKeyword: Record<string, number[]>
-  channelIdsByTopic: Record<string, number[]>
-  channelIds: number[]
-}
+export type TPublisherDistributionQueueMsg = z.infer<typeof distributionMessageSchema>

@@ -14,7 +14,7 @@ export const Checkbox = (
   const id = useId()
 
   const onChange = (e: React.FormEvent<HTMLInputElement>) =>
-    props.onChange?.((e.target as HTMLInputElement).checked)
+    props.onChange?.(e.currentTarget.checked)
 
   return (
     <div {...stylex.props(s.container)}>

@@ -51,7 +51,7 @@ export const setBotTopics = async () => {
       .leftJoin(botKeywords, eq(botKeywords.id, botTopics.keywordId))
       .where(eq(botTopics.nameId, topic.id))
     const keywordsToDelete = oldTopicKeywordsInDb.filter(
-      oldKeyword => !topics[topic.name].includes(oldKeyword.keyword as string),
+      oldKeyword => oldKeyword.keyword === null || !topics[topic.name].includes(oldKeyword.keyword),
     )
     const keywordIdsToDelete = keywordsToDelete.map(keyword => keyword.keywordId)
     if (keywordIdsToDelete.length !== 0) {

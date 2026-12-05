@@ -6,7 +6,7 @@ export const getChannels = async (
   db: TDbConnection,
   page: number,
   size: number,
-  { onlyAvailable, name }: { onlyAvailable: string; name: string },
+  { onlyAvailable, name }: { onlyAvailable?: string; name?: string },
 ) => {
   return await db
     .select({

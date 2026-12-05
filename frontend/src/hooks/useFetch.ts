@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react'
+import { z } from 'zod'
+
+import { parseJsonResponse } from '../../../schemas/json'
 
 import { TUseFetch } from './types'
 
-export const useFetch = <GData>(
+export const useFetch = <Data>(
+  schema: z.ZodType<Data>,
   urlCb: () => URL | RequestInfo | undefined,
   options?: {
     method?: 'GET' | 'POST'
     body?: unknown
     deps?: unknown[]
-    getCached?: () => GData | null
+    getCached?: () => NoInfer<Data> | null
   },
-): TUseFetch<GData> => {
-  const [state, setState] = useState<TUseFetch<GData>['state']>('idle')
-  const [data, setData] = useState<GData>()
-  const [error, setError] = useState<Error>()
-  const [status, setStatus] = useState<number>()
-  const isLoaded = state === 'success'
-  const isLoading = state === 'loading'
-  const isError = state === 'error'
+): TUseFetch<Data> => {
+  const [result, setResult] = useState<TUseFetch<Data>>({
+    state: 'idle',
+    data: null,
+    error: null,
+    status: null,
+    isLoaded: false,
+    isLoading: false,
+    isError: false,
+  })
 
   useEffect(() => {
     const abortController = new AbortController()
@@ -25,39 +31,58 @@ export const useFetch = <GData>(
     const fetchData = async () => {
       const url = urlCb()
       if (!url) return
-      setState('loading')
+      let status: number | null = null
+      setResult({
+        state: 'loading',
+        data: null,
+        error: null,
+        status: null,
+        isLoaded: false,
+        isLoading: true,
+        isError: false,
+      })
       try {
         const cached = options?.getCached?.()
-        if (cached) {
-          setData(cached)
-          setState('success')
-          return
-        }
-        const reponseOptions: RequestInit = {
-          signal: abortController.signal,
-          method: options?.method || 'GET',
-        }
-        if (options?.method === 'POST') {
-          reponseOptions.body = options.body ? JSON.stringify(options.body) : undefined
-          reponseOptions.headers = {
-            'Content-Type': 'application/json',
-          }
-        }
-        const response = await fetch(url, reponseOptions)
-        setStatus(response.status)
-        if (!response.ok) throw new Error("Network response wasn't ok")
-
-        const result = (await response.json()) as GData
-        setData(result)
-        setState('success')
-      } catch (error) {
-        if (!(error instanceof Error)) return
-        if (error.name === 'AbortError') {
-          return
+        let data: Data | null
+        if (cached !== null && cached !== undefined) {
+          data = cached
         } else {
-          setError(error)
-          setState('error')
+          const responseOptions: RequestInit = {
+            signal: abortController.signal,
+            method: options?.method || 'GET',
+          }
+          if (options?.method === 'POST') {
+            responseOptions.body = options.body ? JSON.stringify(options.body) : undefined
+            responseOptions.headers = {
+              'Content-Type': 'application/json',
+            }
+          }
+          const response = await fetch(url, responseOptions)
+          status = response.status
+          if (!response.ok) throw new Error("Network response wasn't ok")
+          data = response.status === 204 ? null : await parseJsonResponse(schema, response)
         }
+        if (abortController.signal.aborted) return
+        setResult({
+          state: 'success',
+          data,
+          error: null,
+          status,
+          isLoaded: true,
+          isLoading: false,
+          isError: false,
+        })
+      } catch (error) {
+        if (abortController.signal.aborted) return
+        setResult({
+          state: 'error',
+          data: null,
+          error: error instanceof Error ? error : new Error(String(error)),
+          status,
+          isLoaded: false,
+          isLoading: false,
+          isError: true,
+        })
       }
     }
 
@@ -68,14 +93,5 @@ export const useFetch = <GData>(
     }
   }, options?.deps)
 
-  // @ts-expect-error TODO: fix the type
-  return {
-    data: isLoaded && data ? data : null,
-    error: isError && error ? error : null,
-    status: status && ['success', 'error'].includes(state) ? status : null,
-    state,
-    isLoaded,
-    isLoading,
-    isError,
-  }
+  return result
 }

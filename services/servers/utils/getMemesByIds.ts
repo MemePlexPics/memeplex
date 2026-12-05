@@ -2,7 +2,6 @@ import { ELASTIC_INDEX } from '../../../constants'
 import { getMemeResponseEntity } from '.'
 import type { Client } from '@elastic/elasticsearch'
 import type { TElasticMemeEntity } from '../../types'
-import type { GetGetResult } from '@elastic/elasticsearch/lib/api/types'
 
 export const getMemesByIds = async (
   client: Client,
@@ -18,8 +17,7 @@ export const getMemesByIds = async (
   )
 
   return elasticRes.docs.map(doc => {
-    const meme = doc as GetGetResult<TElasticMemeEntity>
-    if (!meme._source) return
-    return getMemeResponseEntity(doc._id, meme._source)
+    if (!('_source' in doc) || !doc._source) return
+    return getMemeResponseEntity(doc._id, doc._source)
   })
 }

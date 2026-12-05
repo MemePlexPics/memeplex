@@ -6,14 +6,12 @@ import {
 } from '../../../../../../utils/mysql-queries'
 import { setLogAction, toBotUsername } from '../utils'
 import type { TRequestHandler } from '../types'
+import { premiumBodySchema } from '../../../../../../schemas/backendRequests'
 
-export const premiumPut: TRequestHandler<{
-  username: string
-  untilDate: string
-}> = async (req, res) => {
-  const { username, untilDate } = req.body
-  if (!username || !untilDate) return res.status(500).send()
-  if (!/^\d\d\d\d-\d\d-\d\d$/.test(untilDate)) return res.status(500).send()
+export const premiumPut: TRequestHandler = async (req, res) => {
+  const parsed = premiumBodySchema.safeParse(req.body)
+  if (!parsed.success) return res.status(500).send()
+  const { username, untilDate } = parsed.data
   const untilTimestamp = Number(new Date(untilDate)) / 1000
   const db = await getDbConnection()
   const [user] = await selectBotUserByUsername(db, toBotUsername(username))

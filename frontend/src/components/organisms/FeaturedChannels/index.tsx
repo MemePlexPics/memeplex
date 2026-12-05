@@ -2,6 +2,12 @@ import { useSetAtom } from 'jotai'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { parseJsonResponse } from '../../../../../schemas/json'
+import {
+  featuredChannelResponseSchema,
+  FeaturedChannelSummary,
+} from '../../../../../schemas/web'
+
 import { AddFeaturedChannelForm, FeaturedChannelList } from '../..'
 import { useAdminRequest, useNotification } from '../../../hooks'
 import { addFeaturedChannel, getFeaturedChannel, removeFeaturedChannel } from '../../../services'
@@ -17,7 +23,7 @@ export const FeaturedChannels = (props: { password: string; className?: string }
   const setDialog = useSetAtom(dialogConfirmationAtom)
   const { handleAdminRequest } = useAdminRequest()
 
-  const handleRemoveFeaturedChannel = async (channel: IFeaturedChannel) => {
+  const handleRemoveFeaturedChannel = async (channel: FeaturedChannelSummary) => {
     const response = await removeFeaturedChannel(channel.username, props.password)
     if (!handleAdminRequest(response)) return false
     setNotification({
@@ -57,7 +63,7 @@ export const FeaturedChannels = (props: { password: string; className?: string }
     return false
   }
 
-  const onFeaturedAction = async (channel: IFeaturedChannel, action: 'view' | 'remove') => {
+  const onFeaturedAction = async (channel: FeaturedChannelSummary, action: 'view' | 'remove') => {
     const areFieldsValid = validChannelAndPasswordField(channel.username)
     if (!areFieldsValid) return false
     if (action === 'remove') {
@@ -68,9 +74,28 @@ export const FeaturedChannels = (props: { password: string; className?: string }
       })
       return true
     }
-    const request = await getFeaturedChannel(channel.username, props.password)
+    let request: Response
+    try {
+      request = await getFeaturedChannel(channel.username, props.password)
+    } catch {
+      setNotification({
+        text: t('label.errorOccured'),
+        type: ENotificationType.ERROR,
+      })
+      return false
+    }
     if (!handleAdminRequest(request)) return false
-    const response = (await request.json()) as unknown as IFeaturedChannel
+    if (request.status === 204) return false
+    let response: IFeaturedChannel
+    try {
+      response = (await parseJsonResponse(featuredChannelResponseSchema, request))[0]
+    } catch {
+      setNotification({
+        text: t('label.errorOccured'),
+        type: ENotificationType.ERROR,
+      })
+      return false
+    }
     const date = new Date(response.timestamp * 1000).toLocaleString()
     setDialog({
       text: `${t('label.title')}: «${response.title}»

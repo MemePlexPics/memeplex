@@ -24,6 +24,11 @@ export const handleSuggestedMemePremoderation = async <GAction extends EMemeSugg
     action === EMemeSuggestionCallback.APPROVE ||
     action === EMemeSuggestionCallback.APPROVE_WITHOUT_TEXT
   ) {
+    const publicationChat = telegramChat.memes
+    if (publicationChat === undefined) {
+      await db.close()
+      throw new Error('TELEGRAM_CHAT_MEME_PUBLICATION is required')
+    }
     const message = ctx.callbackQuery.message
     const moderationCaption = message && 'photo' in message ? message.caption ?? null : undefined
     const caption = getPublicationCaption(
@@ -32,7 +37,7 @@ export const handleSuggestedMemePremoderation = async <GAction extends EMemeSugg
       moderationCaption,
     )
     const publishedMessage = await ctx.telegram.sendPhoto(
-      telegramChat.memes,
+      publicationChat,
       suggestedMeme.fileId,
       {
         caption,

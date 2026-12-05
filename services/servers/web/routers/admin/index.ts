@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express'
+import type { TRequestHandler } from './types'
 import express from 'express'
 import process from 'process'
 import 'dotenv/config'
@@ -16,6 +16,7 @@ import {
   premiumPut,
   premiumDelete,
 } from './methods'
+import { adminCredentialsSchema } from '../../../../../schemas/backendRequests'
 
 export const adminRouter = express.Router()
 
@@ -32,13 +33,13 @@ const logger = winston.createLogger({
   ],
 })
 
-const isAdmin: RequestHandler = (req, res, next) => {
-  const { password } = req.body
-  if (password === process.env.MEMEPLEX_ADMIN_PASSWORD) {
+const isAdmin: TRequestHandler = (req, res, next) => {
+  const parsed = adminCredentialsSchema.safeParse(req.body)
+  if (parsed.success && parsed.data.password === process.env.MEMEPLEX_ADMIN_PASSWORD) {
     res.locals.role = 'Admin'
     return next()
   }
-  if (password === process.env.MEMEPLEX_MODERATOR_PASSWORD) {
+  if (parsed.success && parsed.data.password === process.env.MEMEPLEX_MODERATOR_PASSWORD) {
     res.locals.role = 'Moderator'
     return next()
   }
@@ -50,7 +51,7 @@ const isAdmin: RequestHandler = (req, res, next) => {
   return res.status(403).send()
 }
 
-const logAdminAction: RequestHandler = (req, res, next) => {
+const logAdminAction: TRequestHandler = (req, res, next) => {
   res.on('finish', () => {
     if (res.locals.logAction)
       logger.info({

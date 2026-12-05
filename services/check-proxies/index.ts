@@ -7,6 +7,8 @@ import { delay, getDbConnection } from '../../utils'
 import { handleAddingProxy, maintaneProxies } from './utils'
 import type { Logger } from 'winston'
 import { getAmqpQueue } from '../utils'
+import { proxyMessageSchema } from '../../schemas/backendQueues'
+import { parseQueueMessage } from '../utils/parseQueueMessage'
 
 export const checkProxies = async (logger: Logger) => {
   let amqp: Connection | undefined,
@@ -35,17 +37,16 @@ export const checkProxies = async (logger: Logger) => {
       }
       checkProxyChTimeout(600_000, logger, msg)
 
-      const { action, ...payload } = JSON.parse(msg.content.toString())
-
-      if (action === 'add') {
-        const { proxy } = payload
-        if (typeof proxy?.address === 'string') {
-          const db = await getDbConnection()
-          await handleAddingProxy(db, proxy, ipWithoutProxy, logger)
-          await db.close()
-        } else {
-          logger.warn(`skipping malformed proxy message: ${msg.content.toString()}`)
-        }
+      const payload = parseQueueMessage(proxyMessageSchema, msg, checkProxyCh, logger)
+      if (!payload) {
+        checkProxyChClearTimeout()
+        continue
+      }
+      const proxyDb = await getDbConnection()
+      try {
+        await handleAddingProxy(proxyDb, payload.proxy, ipWithoutProxy, logger)
+      } finally {
+        await proxyDb.close()
       }
       checkProxyCh.ack(msg)
     }

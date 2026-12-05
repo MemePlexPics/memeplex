@@ -1,6 +1,7 @@
 import { useAtom } from 'jotai'
 
 import { languageAtom } from '../../../store/atoms'
+import { languageSchema } from '../../../store/preferenceSchemas'
 import { Select } from '../../atoms'
 
 export const LanguageSelector = (props: {
@@ -10,7 +11,7 @@ export const LanguageSelector = (props: {
   const [language, setLanguage] = useAtom(languageAtom)
 
   const onSelect = (value: string) => {
-    setLanguage(value as 'ru' | 'en')
+    setLanguage(languageSchema.parse(value))
   }
 
   return (

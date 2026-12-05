@@ -15,7 +15,9 @@ import type { Client } from '@elastic/elasticsearch'
 import { getAmqpQueue } from '../utils'
 import { handlePublisherDistribution } from './utils'
 import type { Logger } from 'winston'
-import type { TAmqpImageFileChannelMessage } from '../types'
+import { imageFileMessageSchema } from '../../schemas/backendQueues'
+import { parseQueueMessage } from '../utils/parseQueueMessage'
+import { hasErrorCode } from '../../utils/hasErrorCode'
 
 // Listens for messages containing images, outputs messages containing OCR'd text
 export const ocr = async (logger: Logger) => {
@@ -38,11 +40,15 @@ export const ocr = async (logger: Logger) => {
         continue
       }
       receiveImageFileTimeout(600_000, logger, msg)
-      const payload: TAmqpImageFileChannelMessage = JSON.parse(msg.content.toString())
+      const payload = parseQueueMessage(imageFileMessageSchema, msg, receiveImageFileCh, logger)
+      if (!payload) {
+        receiveImageFileClearTimeout()
+        continue
+      }
       try {
         await fs.access(payload.fileName)
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        if (!hasErrorCode(error, 'ENOENT')) throw error
         // A missing input cannot succeed on retry and would block every image behind it.
         receiveImageFileCh.ack(msg)
         receiveImageFileClearTimeout()

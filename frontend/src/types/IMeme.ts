@@ -1,7 +1,4 @@
-export type IMeme = {
-  id: string
-  channel: string
-  messageId: string
-  fileName: string
-  text: Record<'eng', string>
-}
+import { z } from 'zod'
+import { memeSchema } from '../../../schemas/web'
+
+export type IMeme = z.infer<typeof memeSchema>

@@ -5,7 +5,8 @@ import type { Telegraf } from 'telegraf'
 import type { TTelegrafContext } from '../types'
 import { getDbConnection } from '../../../../../utils'
 import { botMemeSuggestions } from '../../../../../db/schema'
-import type { TAmqpIndexedSuggestedMemeToBotChannelMessage } from '../../../../types'
+import { indexedSuggestionMessageSchema } from '../../../../../schemas/backendQueues'
+import { parseQueueMessage } from '../../../../utils/parseQueueMessage'
 import { getTranslation } from '../i18n'
 import { getUserLanguage } from '../i18n/userLanguage'
 
@@ -21,8 +22,8 @@ export const handleIndexedMemeSuggestion = async (bot: Telegraf<TTelegrafContext
     if (msg === null) {
       return
     }
-    // TODO: lets try .toJSON() instead of JSON.parse(.toString())
-    const payload: TAmqpIndexedSuggestedMemeToBotChannelMessage = JSON.parse(msg.content.toString())
+    const payload = parseQueueMessage(indexedSuggestionMessageSchema, msg, indexedMemeSuggestionCh)
+    if (!payload) return
     const db = await getDbConnection()
     const [memeSuggestion] = await db
       .select()

@@ -7,7 +7,7 @@ export const useClickOutside = (
   useEventListener(
     'click',
     e => {
-      if (ref.current === null || ref.current.contains(e.target as Node)) return
+      if (ref.current === null || (e.target instanceof Node && ref.current.contains(e.target))) return
       callback(e)
     },
     window,

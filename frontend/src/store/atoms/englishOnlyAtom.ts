@@ -1,10 +1,20 @@
 import { atom } from 'jotai'
-import { atomWithStorage } from 'jotai/utils'
+import {
+  atomWithStorage,
+  createJSONStorage,
+  unstable_withStorageValidator,
+} from 'jotai/utils'
+import { z } from 'zod'
 
-export const englishOnlyOverrideAtom = atomWithStorage<boolean | null>(
+import { englishOnlyOverrideSchema } from '../preferenceSchemas'
+
+export const englishOnlyOverrideAtom = atomWithStorage<z.infer<typeof englishOnlyOverrideSchema>>(
   'englishOnly',
   null,
-  undefined,
+  unstable_withStorageValidator(
+    (value): value is z.infer<typeof englishOnlyOverrideSchema> =>
+      englishOnlyOverrideSchema.safeParse(value).success,
+  )(createJSONStorage()),
   { getOnInit: true },
 )
 

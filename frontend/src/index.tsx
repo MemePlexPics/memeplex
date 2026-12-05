@@ -8,9 +8,11 @@ import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { App } from './App.tsx'
 
 import { loadLocalizationResources } from './i18n/utils'
+import { languageSchema } from './store/preferenceSchemas'
 
 const root = document.getElementById('root')
-const langCode = localStorage.getItem('language') || 'ru'
+const storedLanguage = languageSchema.safeParse(localStorage.getItem('language'))
+const langCode = storedLanguage.success ? storedLanguage.data : 'ru'
 
 const init = async () => {
   await i18n.use(initReactI18next).init({

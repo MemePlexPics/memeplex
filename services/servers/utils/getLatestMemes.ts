@@ -2,6 +2,8 @@ import { ELASTIC_INDEX } from '../../../constants'
 import { getMemeResponseEntity } from '.'
 import type { Client } from '@elastic/elasticsearch'
 import type { TMemeEntity } from '../../types'
+import { latestFiltersSchema } from '../../../schemas/backendResponses'
+import { parseJson } from '../../../schemas/json'
 
 export const getLatestMemes = async (
   client: Client,
@@ -10,12 +12,7 @@ export const getLatestMemes = async (
   size: number,
   filtersString?: string,
 ) => {
-  const filterObject: {
-    channel: string[]
-    not?: {
-      state?: null | 1
-    }
-  } | null = filtersString ? JSON.parse(filtersString) : null
+  const filterObject = filtersString ? parseJson(latestFiltersSchema, filtersString) : null
   const additionalFilter: {
     must?: {
       terms: {

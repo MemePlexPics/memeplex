@@ -16,6 +16,7 @@
     "constants/**/*",
     "db/**/*",
     "scripts/**/*",
+    "schemas/**/*",
     "services/**/*",
     "tests/**/*",
     "types/**/*",

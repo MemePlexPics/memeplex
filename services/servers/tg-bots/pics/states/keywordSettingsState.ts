@@ -1,5 +1,5 @@
 import { EKeywordAction, EKeywordSettingKeywordType, EState, callbackData } from '../constants'
-import type { TMenuButton, TSplitCallback, TState } from '../types'
+import type { TMenuButton, TState } from '../types'
 import {
   addSubscription,
   enterToState,
@@ -19,6 +19,10 @@ import { getTranslation, translateTopic } from '../i18n'
 import { isCommonMessage } from '../typeguards'
 import { Markup } from 'telegraf'
 import type { InlineKeyboardButton } from 'telegraf/typings/core/types/typegram'
+import {
+  keywordSettingCallbackSchema,
+  topicKeywordSettingCallbackSchema,
+} from '../../../../../schemas/backendCallbacks'
 
 export const keywordSettingsState: TState = {
   stateName: EState.KEYWORD_SETTINGS,
@@ -124,34 +128,37 @@ export const keywordSettingsState: TState = {
     return {
       text,
       buttons: totalRows
-        .map(keywordRow => {
+        .map((keywordRow): InlineKeyboardButton[] => {
+          if (keywordRow.keywordId === null || keywordRow.keyword === null) {
+            throw new Error('Subscription references a missing keyword')
+          }
           const callback_data =
             'topic' in keywordRow && keywordRow.topic && keywordRow.topicId
               ? callbackData.keywordSetting.topicKeyword(
                   keywordRow.unsubscribed ? EKeywordAction.SUBSCRIBE : EKeywordAction.DELETE,
-                  keywordRow.keywordId as number,
+                  keywordRow.keywordId,
                   keywordRow.topicId,
                 )
               : callbackData.keywordSetting.keyword(
                   EKeywordAction.DELETE,
-                  keywordRow.keywordId as number,
+                  keywordRow.keywordId,
                 )
           const text =
             'topic' in keywordRow && keywordRow.topic
               ? getTranslation(ctx.from.language_code).button.keywordSettings.topicKeyword[
                   keywordRow.unsubscribed ? 'subscribe' : 'unsubscribe'
                 ](
-                  keywordRow.keyword as string,
+                  keywordRow.keyword,
                   translateTopic(keywordRow.topic, ctx.from.language_code),
                 )
               : getTranslation(ctx.from.language_code).button.keywordSettings.keyword.unsubscribe(
-                  keywordRow.keyword as string,
+                  keywordRow.keyword,
                 )
           return [
             {
               text,
               callback_data: callback_data,
-            } as InlineKeyboardButton,
+            },
           ]
         })
         .concat([paginationButtons]),
@@ -163,28 +170,22 @@ export const keywordSettingsState: TState = {
     }
     const [firstPartCb, ...restCb] = callback.split('|')
     if (firstPartCb === EKeywordSettingKeywordType.KEYWORD) {
-      const restCbData = restCb as TSplitCallback<
-        ReturnType<typeof callbackData.premoderation.keywordButton>
-      >
-      const [action, keywordId] = restCbData
+      const [action, keywordId] = keywordSettingCallbackSchema.parse(restCb)
       await handleKeywordAction(
         ctx,
-        action as EKeywordAction,
+        action,
         ctx.session.channel.id,
-        Number(keywordId),
+        keywordId,
         false,
       )
     } else if (firstPartCb === EKeywordSettingKeywordType.TOPIC_KEYWORD) {
-      const restCbData = restCb as TSplitCallback<
-        ReturnType<typeof callbackData.premoderation.topicKeywordsButton>
-      >
-      const [action, keywordId, topicId] = restCbData
+      const [action, keywordId, topicId] = topicKeywordSettingCallbackSchema.parse(restCb)
       await handleTopicKeywordAction(
         ctx,
-        action as EKeywordAction,
+        action,
         ctx.session.channel.id,
-        Number(keywordId),
-        Number(topicId),
+        keywordId,
+        topicId,
         false,
       )
     } else if (firstPartCb === 'page') {

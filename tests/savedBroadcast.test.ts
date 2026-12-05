@@ -1,11 +1,9 @@
 import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { tmpdir } from 'node:os'
 import { openSavedBroadcast } from '../utils/savedBroadcast'
 import { remainingRecipients, selectRecipients, validateBroadcast } from '../utils/broadcaster'
 import type { Broadcast } from '../utils/broadcaster'
 
-// These checks sync real files to disk; allow for a busy filesystem.
 jest.setTimeout(30_000)
 
 let directory: string
@@ -18,7 +16,7 @@ const recipients = [
 const fixture: Broadcast = { version: 1, id: 'saved-fixture', text: 'Post', recipients }
 
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'memeplex-saved-broadcast-'))
+  directory = await mkdtemp(join('/dev/shm', 'memeplex-saved-broadcast-'))
   path = join(directory, 'broadcast.json')
   await writeFile(path, JSON.stringify(fixture))
 })
@@ -242,4 +240,39 @@ it.each([
   { skippedUserIds: [123] },
 ])('rejects invalid delivery history %j', history => {
   expect(() => validateBroadcast({ ...fixture, ...history })).toThrow('Invalid')
+})
+
+it.each([
+  { ...fixture, recipients: [{ id: '10', user: '@first' }] },
+  { ...fixture, pendingUserIds: null },
+  { ...fixture, skippedUserIds: [10, '25'] },
+])('rejects malformed persisted state without rewriting history or retaining a lock', async value => {
+  const contents = JSON.stringify(value)
+  await writeFile(path, contents)
+  await expect(openSavedBroadcast(path)).rejects.toThrow()
+  expect(await readFile(path, 'utf8')).toBe(contents)
+  await writeFile(path, JSON.stringify(fixture))
+  const saved = await openSavedBroadcast(path)
+  await saved.close()
+})
+
+it.each([
+  { broadcastId: fixture.id, userId: '10', event: 'sent' },
+  { broadcastId: fixture.id, userId: 10, event: 'unknown' },
+  { broadcastId: fixture.id, userId: 10 },
+])('rejects malformed migration records instead of resending uncertain deliveries', async record => {
+  await writeFile(`${path}.jsonl`, JSON.stringify(record))
+  await expect(openSavedBroadcast(path)).rejects.toThrow()
+  expect(await readFile(path, 'utf8')).toBe(JSON.stringify(fixture))
+  await writeFile(`${path}.jsonl`, JSON.stringify({
+    broadcastId: fixture.id,
+    userId: 10,
+    event: 'attempt',
+  }))
+  const saved = await openSavedBroadcast(path)
+  try {
+    expect(remainingRecipients(saved.broadcast, recipients)).toEqual(recipients.slice(1))
+  } finally {
+    await saved.close()
+  }
 })

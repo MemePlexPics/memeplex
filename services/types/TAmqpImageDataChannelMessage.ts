@@ -1,7 +1,4 @@
-export type TAmqpImageDataChannelMessage = {
-  channelName: string
-  messageId: number
-  photoId: number
-  date: number
-  sourceText?: string
-}
+import type { z } from 'zod'
+import type { imageDataMessageSchema } from '../../schemas/backendQueues'
+
+export type TAmqpImageDataChannelMessage = z.infer<typeof imageDataMessageSchema>

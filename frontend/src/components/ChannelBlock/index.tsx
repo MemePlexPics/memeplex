@@ -23,7 +23,7 @@ export const ChannelBlock = (props: {
   status?: 'NOT_AVAILABLE' | 'DISABLED' | null
   title?: string
   size?: 'normal' | 'small'
-  id?: string
+  id?: number
   className?: string
   onClickImages?: (username: string) => unknown
   onClickCheck?: (username: string) => unknown
