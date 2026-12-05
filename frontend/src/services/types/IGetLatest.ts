@@ -1,6 +1,4 @@
-import { IGetSearch } from '.'
+import { z } from 'zod'
+import { latestMemesSchema } from '../../../../schemas/web'
 
-export type IGetLatest = {
-  from: number | undefined
-  to: number | undefined
-} & IGetSearch
+export type IGetLatest = z.infer<typeof latestMemesSchema>

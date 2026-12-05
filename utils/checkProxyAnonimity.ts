@@ -15,7 +15,7 @@ export const checkProxyAnonimity = async (
       timeout: PROXY_TEST_TIMEOUT,
     }
     insertProxyToRequest(request, protocol, ip, port)
-    const response = await axios(request)
+    const response = await axios<unknown>(request)
 
     let hasOriginalIP = false
     let hasProxyIndicator = false

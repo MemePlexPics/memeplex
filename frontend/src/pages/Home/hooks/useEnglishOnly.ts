@@ -2,6 +2,8 @@ import { useAtom, useAtomValue } from 'jotai'
 import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import { parseJsonResponse } from '../../../../../schemas/json'
+import { searchPreferencesSchema } from '../../../../../schemas/web'
 import { shouldDefaultToEnglishOnly } from '../../../../../utils/englishOnlyPreference'
 import { languageAtom } from '../../../store/atoms'
 import {
@@ -54,8 +56,7 @@ export const useEnglishOnly = () => {
           signal: controller.signal,
         })
         if (!response.ok) throw new Error('Search preferences unavailable')
-        const result = (await response.json()) as { englishOnly?: unknown }
-        if (typeof result.englishOnly !== 'boolean') throw new Error('Invalid search preferences')
+        const result = await parseJsonResponse(searchPreferencesSchema, response)
         finish(result.englishOnly)
       } catch {
         finish(localDefault)

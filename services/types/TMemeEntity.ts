@@ -1,8 +1,4 @@
-export type TMemeEntity = {
-  timestamp: number
-  fileName: string
-  channelName: string
-  messageId: number
-  date: number
-  eng: string
-}
+import type { z } from 'zod'
+import type { memeEntitySchema } from '../../schemas/backendQueues'
+
+export type TMemeEntity = z.infer<typeof memeEntitySchema>

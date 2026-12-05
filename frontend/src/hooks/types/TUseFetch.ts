@@ -1,8 +1,8 @@
 type TData<GData> =
   | {
-      data: GData
+      data: GData | null
       error: null
-      status: number
+      status: number | null
       state: 'success'
     }
   | {
@@ -14,7 +14,7 @@ type TData<GData> =
   | {
       data: null
       error: Error
-      status: number
+      status: number | null
       state: 'error'
     }
   | {

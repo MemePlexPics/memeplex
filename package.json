@@ -5,7 +5,8 @@
   "main": "services/memesearch.ts",
   "scripts": {
     "broadcast": "tsx scripts/broadcast.ts",
-    "lint": "eslint services/ scripts/ utils/ constants/ --fix",
+    "lint": "npm run lint:json && eslint services/ scripts/ utils/ constants/ --fix",
+    "lint:json": "eslint --no-eslintrc -c eslint-json.cjs --ext ts,tsx constants db services utils scripts schemas types frontend/src --max-warnings 0",
     "init": "npm install && npm --prefix ./frontend install && mkdir -p logs data/{media,avatars,elastic,grafana,loki,mysql,promtail,rabbitmq,nlp} backup/elastic && cp -n .env.example .env && cp -n .mysql.env.example .mysql.env",
     "build:back": "npx webpack --progress",
     "build:front": "npm --prefix ./frontend run build",
@@ -41,7 +42,8 @@
     "telegraf": "^4.16.3",
     "telegraf-ratelimit": "^2.0.0",
     "tsx": "^4.7.1",
-    "winston": "^3.11.0"
+    "winston": "^3.11.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/amqplib": "^0.10.5",

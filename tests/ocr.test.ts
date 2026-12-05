@@ -9,7 +9,10 @@ jest.mock('../utils', () => ({
   getElasticClient: jest.fn(),
   InfoMessage: class InfoMessage extends Error {},
 }))
-jest.mock('../services/utils', () => ({ getAmqpQueue: jest.fn() }))
+jest.mock('../services/utils', () => ({
+  ...jest.requireActual('../services/utils/parseQueueMessage'),
+  getAmqpQueue: jest.fn(),
+}))
 jest.mock('../services/ocr/utils', () => ({
   recogniseText: jest.fn(),
   blackListChecker: jest.fn().mockResolvedValue(true),
@@ -25,10 +28,13 @@ import { getAmqpQueue } from '../services/utils'
 import { recogniseText } from '../services/ocr/utils'
 import { ocr } from '../services/ocr'
 
-const missing = { content: Buffer.from(JSON.stringify({ fileName: '/missing.jpg' })) }
-const available = { content: Buffer.from(JSON.stringify({ fileName: '/available.jpg' })) }
+const imageData = { channelName: 'test', messageId: 1, photoId: 100, date: 1700000000 }
+const missingPayload = { ...imageData, fileName: '/missing.jpg' }
+const availablePayload = { ...imageData, messageId: 2, fileName: '/available.jpg' }
+const missing = { content: Buffer.from(JSON.stringify(missingPayload)) }
+const available = { content: Buffer.from(JSON.stringify(availablePayload)) }
 const stopped = new Error('End of test queue')
-const channel = { get: jest.fn(), ack: jest.fn(), close: jest.fn() }
+const channel = { get: jest.fn(), ack: jest.fn(), nack: jest.fn(), close: jest.fn() }
 const connection = { close: jest.fn() }
 const elastic = { index: jest.fn().mockResolvedValue({ _id: 'indexed' }), close: jest.fn() }
 const clearTimeout = jest.fn()
@@ -59,7 +65,7 @@ test('acknowledges a missing image and indexes the next queued image', async () 
 
   expect(channel.ack.mock.calls).toEqual([[missing], [available]])
   expect(recogniseText).toHaveBeenCalledTimes(1)
-  expect(recogniseText).toHaveBeenCalledWith({ fileName: '/available.jpg' }, logger)
+  expect(recogniseText).toHaveBeenCalledWith(availablePayload, logger)
   expect(elastic.index).toHaveBeenCalledTimes(1)
   expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('/missing.jpg'))
   expect(channel.close).toHaveBeenCalledTimes(1)
@@ -84,4 +90,22 @@ test('leaves the message queued when OCR has a transient failure', async () => {
   await expect(ocr(logger)).rejects.toBe(unavailable)
 
   expect(channel.ack).not.toHaveBeenCalled()
+})
+
+test('drops malformed queued input without requeueing and still indexes the next valid image', async () => {
+  const malformed = { content: Buffer.from(JSON.stringify({ fileName: '/malformed.jpg' })) }
+  channel.get
+    .mockReset()
+    .mockResolvedValueOnce(malformed)
+    .mockResolvedValueOnce(available)
+    .mockRejectedValue(stopped)
+
+  await expect(ocr(logger)).rejects.toBe(stopped)
+
+  expect(channel.nack).toHaveBeenCalledWith(malformed, false, false)
+  expect(channel.ack.mock.calls).toEqual([[available]])
+  expect(fs.access).toHaveBeenCalledTimes(1)
+  expect(fs.access).toHaveBeenCalledWith('/available.jpg')
+  expect(recogniseText).toHaveBeenCalledWith(availablePayload, logger)
+  expect(elastic.index).toHaveBeenCalledTimes(1)
 })

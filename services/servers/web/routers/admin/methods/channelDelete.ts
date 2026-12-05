@@ -2,12 +2,12 @@ import { getDbConnection } from '../../../../../../utils'
 import { updateChannelAvailability } from '../../../../../../utils/mysql-queries'
 import { setLogAction } from '../utils'
 import type { TRequestHandler } from '../types'
+import { channelBodySchema } from '../../../../../../schemas/backendRequests'
 
-export const channelDelete: TRequestHandler<{
-  channel: string
-}> = async (req, res) => {
-  const { channel } = req.body
-  if (!channel) return res.status(500).send()
+export const channelDelete: TRequestHandler = async (req, res) => {
+  const parsed = channelBodySchema.safeParse(req.body)
+  if (!parsed.success) return res.status(500).send()
+  const { channel } = parsed.data
   const db = await getDbConnection()
   await updateChannelAvailability(db, {
     name: channel,

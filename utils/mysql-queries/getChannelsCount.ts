@@ -4,7 +4,7 @@ import type { TDbConnection } from '../types'
 
 export const getChannelsCount = async (
   db: TDbConnection,
-  { onlyAvailable, name }: { onlyAvailable: string; name: string },
+  { onlyAvailable, name }: { onlyAvailable?: string; name?: string },
 ) => {
   const [response] = await db
     .select({ values: count() })

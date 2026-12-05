@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useInfinityScroll } from '../../../hooks'
 
-import { IGetLatest } from '../../../services/types'
+import { parseJsonResponse } from '../../../../../schemas/json'
+import { latestMemesSchema } from '../../../../../schemas/web'
 import { memesAtom, memesFilterAtom, pageOptionsAtom } from '../../../store/atoms'
 import { getUrl } from '../../../utils'
 
@@ -78,7 +79,7 @@ export const useMemes = (query: string) => {
           return
         }
         if (!response.ok) throw new Error("Network response wasn't ok")
-        const result = (await response.json()) as IGetLatest
+        const result = await parseJsonResponse(latestMemesSchema, response)
         if (controller.signal.aborted) return
 
         if (currentOperation === EMemesOperation.NEXT) {

@@ -1,3 +1,6 @@
+import type { z } from 'zod'
+import type { historyMessageSchema } from '../../schemas/backendResponses'
+
 export function getPublicationCaption(
   withText: boolean,
   storedText: string | null,
@@ -7,14 +10,7 @@ export function getPublicationCaption(
   return moderationCaption === undefined ? storedText ?? undefined : moderationCaption ?? undefined
 }
 
-export type HistoryMessage = {
-  id: number
-  date: number
-  message?: string
-  grouped_id?: string | number | null
-  media?: { photo?: { id?: number } }
-  fwd_from?: { from_id?: string | number }
-}
+export type HistoryMessage = z.infer<typeof historyMessageSchema>
 
 export type CaptionedPhoto = { message: HistoryMessage; sourceText?: string }
 

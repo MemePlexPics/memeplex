@@ -6,12 +6,12 @@ import {
 } from '../../../../../../utils/mysql-queries'
 import { setLogAction, toBotUsername } from '../utils'
 import type { TRequestHandler } from '../types'
+import { usernameBodySchema } from '../../../../../../schemas/backendRequests'
 
-export const premiumDelete: TRequestHandler<{
-  username: string
-}> = async (req, res) => {
-  const { username } = req.body
-  if (!username) return res.status(500).send()
+export const premiumDelete: TRequestHandler = async (req, res) => {
+  const parsed = usernameBodySchema.safeParse(req.body)
+  if (!parsed.success) return res.status(500).send()
+  const { username } = parsed.data
   const db = await getDbConnection()
   const [user] = await selectBotUserByUsername(db, toBotUsername(username))
   if (!user) {

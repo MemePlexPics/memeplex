@@ -10,6 +10,8 @@ import {
 import { ADMIN_IDS } from '../../../../../constants/publisher'
 import { logUserAction } from '../utils'
 
+const hasUsernamePrefix = (value: string): value is `@${string}` => value.startsWith('@')
+
 export const onBotCommandSetPremium = async (ctx: TTelegrafContext & CommandContextExtn) => {
   if (!ADMIN_IDS.includes(ctx.from.id)) {
     return
@@ -30,8 +32,8 @@ export const onBotCommandSetPremium = async (ctx: TTelegrafContext & CommandCont
     const isId = /^[0-9]+$/.test(line)
     let user: typeof botUsers.$inferSelect
     if (!isId) {
-      const username = line[0] === '@' ? line : `@${line}`
-      const [userInDb] = await selectBotUserByUsername(db, username as `@${string}`)
+      const username: `@${string}` = hasUsernamePrefix(line) ? line : `@${line}`
+      const [userInDb] = await selectBotUserByUsername(db, username)
       user = userInDb
     } else {
       const [userInDb] = await selectBotUserById(db, Number(line))

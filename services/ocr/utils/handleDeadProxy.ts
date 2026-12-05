@@ -1,9 +1,10 @@
-import type { AxiosResponse } from 'axios'
+import type { z } from 'zod'
+import type { ocrResponseSchema } from '../../../schemas/backendResponses'
 import { InfoMessage, getDbConnection } from '../../../utils'
 import { updateProxyAvailability } from '../../../utils/mysql-queries'
 
 export const handleDeadProxy = async (
-  res: AxiosResponse['data'],
+  res: z.infer<typeof ocrResponseSchema>,
   proxy: `${string}:${number}`,
   protocol: string,
 ): Promise<void> => {

@@ -10,8 +10,7 @@ export const amqpQueueMessageCounter = async (_logger: Logger) => {
   const amqp = await amqplib.connect(process.env.AMQP_ENDPOINT)
   try {
     const lokiMessage: Record<string, number> = {}
-    for (const queue in queues) {
-      const queueName = queues[queue as keyof typeof queues]
+    for (const queueName of Object.values(queues)) {
       const channel = await amqp.createChannel()
       const { messageCount } = await channel.assertQueue(queueName)
       await channel.close()

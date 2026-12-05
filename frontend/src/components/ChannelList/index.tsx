@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ChannelBlock, PaginatedList } from '..'
 import { useFetch } from '../../hooks'
-import { TGetChannelList } from '../../types'
+import { channelListSchema } from '../../../../schemas/web'
 import { getUrl } from '../../utils'
 
 type TChannelListProps =
@@ -24,7 +24,8 @@ type TChannelListProps =
 export const ChannelList = (props: TChannelListProps) => {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
-  const request = useFetch<TGetChannelList>(
+  const request = useFetch(
+    channelListSchema,
     () =>
       getUrl('/getChannelList', {
         page: page,

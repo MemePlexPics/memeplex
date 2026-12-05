@@ -1,14 +1,17 @@
 import { open, readFile, realpath, rename, rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { dirname } from 'node:path'
-import { validateBroadcast } from './broadcaster'
+import { broadcastSchema, broadcastLogSchema } from '../schemas/broadcast'
+import { telegramErrorSchema } from '../schemas/backendResponses'
+import { parseJson } from '../schemas/json'
+import { hasErrorCode } from './hasErrorCode'
 
 // Keep one writer for the entire run, including while waiting for admin decisions.
 export async function openSavedBroadcast(filename: string, previousLog?: string) {
   const path = await realpath(filename)
   const lockPath = `${path}.lock`
   const lock = await open(lockPath, 'wx', 0o600).catch(error => {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+    if (hasErrorCode(error, 'EEXIST')) {
       throw new Error(
         `Broadcast is already locked. If its previous process has stopped, remove ${lockPath} before resuming.`,
       )
@@ -21,7 +24,7 @@ export async function openSavedBroadcast(filename: string, previousLog?: string)
   }
   try {
     await lock.writeFile(`PID: ${process.pid}\n`)
-    const broadcast = validateBroadcast(JSON.parse(await readFile(path, 'utf8')))
+    const broadcast = parseJson(broadcastSchema, await readFile(path, 'utf8'))
     const migrateDeliveries = broadcast.notifiedUserIds === undefined
     const migrateSkips = broadcast.skippedUserIds === undefined
     if (migrateDeliveries || migrateSkips) {
@@ -31,11 +34,11 @@ export async function openSavedBroadcast(filename: string, previousLog?: string)
       const userIds = new Set(broadcast.recipients.map(user => user.id))
       for (const logPath of new Set([`${path}.jsonl`, ...(previousLog ? [previousLog] : [])])) {
         const contents = await readFile(logPath, 'utf8').catch(error => {
-          if ((error as NodeJS.ErrnoException).code === 'ENOENT') return ''
+          if (hasErrorCode(error, 'ENOENT')) return ''
           throw error
         })
         for (const line of contents.split('\n').filter(line => line.trim())) {
-          const record = JSON.parse(line)
+          const record = parseJson(broadcastLogSchema, line)
           if (record.broadcastId !== broadcast.id || !userIds.has(record.userId)) continue
           if (record.event === 'sent') notified.add(record.userId)
           if (record.event === 'attempt') pending.add(record.userId)
@@ -106,7 +109,8 @@ export async function openSavedBroadcast(filename: string, previousLog?: string)
         await save()
       },
       afterFailure: async (recipient: { id: number }, error: unknown) => {
-        const code = (error as { response?: { error_code?: number } } | null)?.response?.error_code
+        const parsedError = telegramErrorSchema.safeParse(error)
+        const code = parsedError.success ? parsedError.data.response.error_code : undefined
         // Explicit client errors mean Telegram rejected the request. A transport
         // failure or server error may follow delivery, so retain the pending claim.
         if (typeof code === 'number' && code >= 400 && code < 500) {

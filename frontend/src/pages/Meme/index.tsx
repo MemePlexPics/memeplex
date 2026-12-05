@@ -21,7 +21,7 @@ import { removeChannel } from '../../services'
 import { setChannelMemesState, setMemeState } from '../../services/admin'
 import { adminPasswordAtom, memesAtom, memesFilterAtom, pageOptionsAtom } from '../../store/atoms'
 import { dialogConfirmationAtom } from '../../store/atoms/dialogConfirmationAtom'
-import { IMeme } from '../../types'
+import { memeSchema } from '../../../../schemas/web'
 import { EMemeState } from '../../types/enums'
 import { getUrl } from '../../utils'
 import { getMemeBreadcrumbs, getMemeTitle } from '../../../../utils/memeMetadata'
@@ -47,7 +47,7 @@ export const MemePage = () => {
   const [operation, setOperation] = useState<
     'idle' | 'removeMeme' | 'removeChannel' | 'removeChannelMemes'
   >('idle')
-  const request = useFetch<IMeme>(() => getUrl('/getMeme', { id }), {
+  const request = useFetch(memeSchema, () => getUrl('/getMeme', { id }), {
     deps: [id],
     getCached: () => {
       return memes.length ? memes.find(meme => meme.id === id) || null : null

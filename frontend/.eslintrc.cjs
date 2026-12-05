@@ -31,7 +31,8 @@ module.exports = {
     'plugin:react-hooks/recommended',
     'plugin:react/jsx-runtime',
     'plugin:react/recommended',
-    'plugin:sonarjs/recommended-legacy'
+    'plugin:sonarjs/recommended-legacy',
+    '../eslint-json.cjs'
   ],
   ignorePatterns: ['vite.config.ts', 'node_modules', 'dist', '.eslintrc.cjs'],
   parser: '@typescript-eslint/parser',

@@ -6,6 +6,7 @@ import * as fs from 'fs'
 import axios from 'axios'
 import FormData from 'form-data'
 import { insertProxyToRequest } from '../../../utils'
+import { ocrResponseSchema } from '../../../schemas/backendResponses'
 
 /**
  * Detect the input type between url, file path or base64 image
@@ -96,6 +97,6 @@ export async function ocrSpace(
     maxBodyLength: Infinity,
   }
   if (proxy) insertProxyToRequest(request, proxy.protocol, proxy.host, proxy.port)
-  const response = await axios(request)
-  return response.data
+  const response = await axios<unknown>(request)
+  return ocrResponseSchema.parse(response.data)
 }
