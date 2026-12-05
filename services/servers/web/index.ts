@@ -24,6 +24,7 @@ import {
   countChannelSuggestions,
   selectActiveFeaturedChannels,
   selectBlackList,
+  insertWebAction,
 } from '../../../utils/mysql-queries'
 import { searchMemes, getLatestMemes, getMeme, downloadTelegramChannelAvatar } from '../utils'
 import winston from 'winston'
@@ -32,6 +33,7 @@ import type { TRequestHandler, TResponseLocals } from './routers/admin/types'
 import { createMemePageHandler } from './memePage'
 import type { ParamsDictionary, Query } from 'express-serve-static-core'
 import { searchPreferences } from './searchPreferences'
+import { createWebActionLogger } from './logWebAction'
 
 const app = express()
 
@@ -48,6 +50,17 @@ const logger = winston.createLogger({
   ],
 })
 const { client, reconnect } = await connectToElastic(logger)
+const logWebAction = createWebActionLogger(
+  async action => {
+    const db = await getDbConnection()
+    try {
+      await insertWebAction(db, action)
+    } finally {
+      await db.close()
+    }
+  },
+  () => logger.error('Failed to log web search'),
+)
 
 app.use(express.static('frontend/dist'))
 app.use('/data/media', express.static('data/media'))
@@ -103,7 +116,7 @@ app.get('/memes/:id', createMemePageHandler(
   },
 ))
 
-app.get('/search', async (req, res) => {
+app.get('/search', logWebAction, async (req, res) => {
   if (typeof req.query.query !== 'string' || typeof req.query.page !== 'string')
     throw new Error(`Wrong params: «${req.query}»`)
   if (!client) {
