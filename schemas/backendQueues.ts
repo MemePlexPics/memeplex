@@ -37,7 +37,7 @@ export const distributionMessageSchema = z.object({
 export const proxyMessageSchema = z.object({
   action: z.literal('add'),
   proxy: z.object({
-    address: z.string().min(1),
+    address: z.templateLiteral([z.string(), ':', z.number()]),
     protocol: z.string().min(1),
     speed: z.number().nullable().optional(),
   }),

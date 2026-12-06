@@ -14,7 +14,9 @@ export const insertProxyToRequest = (
       protocol: 'http',
     }
   } else {
-    request.httpAgent = new SocksProxyAgent(`${protocol}://${host}:${port}`)
+    request.httpAgent = new SocksProxyAgent(`${protocol}://${host}:${port}`, {
+      timeout: request.timeout,
+    })
     request.httpsAgent = request.httpAgent
   }
 }

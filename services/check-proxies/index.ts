@@ -3,7 +3,7 @@ import type { Channel, Connection, GetMessage } from 'amqplib'
 import amqplib from 'amqplib'
 import process from 'process'
 import { AMQP_CHECK_PROXY_CHANNEL, EMPTY_QUEUE_RETRY_DELAY } from '../../constants'
-import { delay, getDbConnection } from '../../utils'
+import { delay } from '../../utils'
 import { handleAddingProxy, maintaneProxies } from './utils'
 import type { Logger } from 'winston'
 import { getAmqpQueue } from '../utils'
@@ -27,9 +27,7 @@ export const checkProxies = async (logger: Logger) => {
     const ipWithoutProxy = await ipWithoutProxyResponse.text()
 
     for (;;) {
-      const db = await getDbConnection()
-      await maintaneProxies(db, ipWithoutProxy, logger)
-      await db.close()
+      await maintaneProxies(ipWithoutProxy, logger)
       const msg = await checkProxyCh.get(AMQP_CHECK_PROXY_CHANNEL)
       if (!msg) {
         await delay(EMPTY_QUEUE_RETRY_DELAY)
@@ -42,12 +40,7 @@ export const checkProxies = async (logger: Logger) => {
         checkProxyChClearTimeout()
         continue
       }
-      const proxyDb = await getDbConnection()
-      try {
-        await handleAddingProxy(proxyDb, payload.proxy, ipWithoutProxy, logger)
-      } finally {
-        await proxyDb.close()
-      }
+      await handleAddingProxy(payload.proxy, ipWithoutProxy, logger)
       checkProxyCh.ack(msg)
     }
   } finally {
