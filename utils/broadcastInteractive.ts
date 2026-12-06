@@ -5,14 +5,16 @@ import { setTimeout as delay } from 'node:timers/promises'
 import type { Telegram } from 'telegraf'
 import type { CallbackQuery } from 'telegraf/typings/core/types/typegram'
 import type { Recipient } from './broadcaster'
+import type { z } from 'zod'
+import { broadcastRequestSchema, broadcastDecisionSchema } from '../schemas/broadcast'
+import { parseJson } from '../schemas/json'
+import { hasErrorCode } from './hasErrorCode'
 
 const prefix = 'broadcast:'
 const lifetimeMs = 24 * 60 * 60 * 1000
 export const interactiveDirectory = () => resolve('data/broadcasts/interactive')
-const hasCode = (error: unknown, code: string) => (error as NodeJS.ErrnoException)?.code === code
 
-type Request = { adminId: number; expiresAt: number }
-type Decision = 'send' | 'skip'
+type Request = z.infer<typeof broadcastRequestSchema>
 
 async function preserveSkipDecision(
   directory: string,
@@ -21,10 +23,10 @@ async function preserveSkipDecision(
 ) {
   if (!onSkip) return
   try {
-    const decision = JSON.parse(await readFile(join(directory, 'decision.json'), 'utf8'))
+    const decision = parseJson(broadcastDecisionSchema, await readFile(join(directory, 'decision.json'), 'utf8'))
     if (decision.action === 'skip') await onSkip(recipient)
   } catch (error) {
-    if (!hasCode(error, 'ENOENT')) throw error
+    if (!hasErrorCode(error, 'ENOENT')) throw error
   }
 }
 
@@ -42,9 +44,9 @@ export async function handleBroadcastCallback(
   const directory = join(interactiveDirectory(), match[1])
   let request: Request
   try {
-    request = JSON.parse(await readFile(join(directory, 'request.json'), 'utf8'))
+    request = parseJson(broadcastRequestSchema, await readFile(join(directory, 'request.json'), 'utf8'))
   } catch (error) {
-    if (!hasCode(error, 'ENOENT')) throw error
+    if (!hasErrorCode(error, 'ENOENT')) throw error
     await telegram.answerCbQuery(query.id, 'This broadcast prompt is no longer active.')
     return true
   }
@@ -60,7 +62,7 @@ export async function handleBroadcastCallback(
   try {
     await mkdir(claim)
   } catch (error) {
-    if (!hasCode(error, 'EEXIST') && !hasCode(error, 'ENOENT')) throw error
+    if (!hasErrorCode(error, 'EEXIST') && !hasErrorCode(error, 'ENOENT')) throw error
     await telegram.answerCbQuery(query.id, 'This prompt was already decided or has ended.')
     return true
   }
@@ -117,18 +119,17 @@ export function createInteractiveReview(
         while (Date.now() < expiresAt) {
           signal.throwIfAborted()
           try {
-            const decision = JSON.parse(
+            const decision = parseJson(
+              broadcastDecisionSchema,
               await readFile(join(directory, 'decision.json'), 'utf8'),
-            ) as { action: Decision }
-            if (decision.action !== 'send' && decision.action !== 'skip')
-              throw new Error('Invalid interactive decision')
+            )
             if (decision.action === 'skip') await onSkip?.(recipient)
             await telegram.editMessageReplyMarkup(admin.id, prompt.id, undefined, {
               inline_keyboard: [],
             })
             return decision.action === 'send'
           } catch (error) {
-            if (!hasCode(error, 'ENOENT')) throw error
+            if (!hasErrorCode(error, 'ENOENT')) throw error
           }
           await delay(250, undefined, { signal })
         }

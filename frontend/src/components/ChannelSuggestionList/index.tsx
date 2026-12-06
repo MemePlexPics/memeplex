@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { ChannelBlock, PaginatedList } from '..'
 import { useFetch } from '../../hooks'
-import { TGetChannelList } from '../../types'
+import { channelSuggestionListSchema } from '../../../../schemas/web'
 import { getUrl } from '../../utils'
 
 export const ChannelSuggestionList = (props: {
@@ -11,7 +11,8 @@ export const ChannelSuggestionList = (props: {
   onAction: (channel: string, action: 'add' | 'remove') => unknown
 }) => {
   const [page, setPage] = useState(1)
-  const request = useFetch<TGetChannelList>(
+  const request = useFetch(
+    channelSuggestionListSchema,
     () =>
       getUrl('/getChannelSuggestionList', {
         page: page,

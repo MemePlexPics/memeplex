@@ -16,7 +16,6 @@ import {
   selectBotSubscriptionsByKeywords,
 } from '../../../../../utils/mysql-queries'
 import type {
-  TAmqpNLPToPublisherChannelMessage,
   TPrePublisherDistributionQueue,
   TPublisherDistributionQueueMsg,
 } from '../../../../types'
@@ -27,6 +26,8 @@ import {
   remapSetObjectValuesToArrays,
 } from '.'
 
+import { nlpMessageSchema } from '../../../../../schemas/backendQueues'
+import { parseQueueMessage } from '../../../../utils/parseQueueMessage'
 export const handleNlpQueue = async (logger: Logger, abortSignal: AbortSignal) => {
   let amqp: Connection | undefined,
     receiveNlpMessageCh: Channel | undefined,
@@ -55,8 +56,12 @@ export const handleNlpQueue = async (logger: Logger, abortSignal: AbortSignal) =
         continue
       }
       receiveNlpMessageTimeout(600_000, logger, msg)
+      const payload = parseQueueMessage(nlpMessageSchema, msg, receiveNlpMessageCh, logger)
+      if (!payload) {
+        receiveNlpMessageClearTimeout()
+        continue
+      }
       const db = await getDbConnection()
-      const payload: TAmqpNLPToPublisherChannelMessage = JSON.parse(msg.content.toString())
 
       const queue: TPrePublisherDistributionQueue = {}
 

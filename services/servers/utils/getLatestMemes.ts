@@ -2,6 +2,10 @@ import { ELASTIC_INDEX } from '../../../constants'
 import { getMemeResponseEntity } from '.'
 import type { Client } from '@elastic/elasticsearch'
 import type { TMemeEntity } from '../../types'
+import { latestFiltersSchema } from '../../../schemas/backendResponses'
+import { parseJson } from '../../../schemas/json'
+import type { z } from 'zod'
+import type { latestMemesSchema } from '../../../schemas/web'
 
 export const getLatestMemes = async (
   client: Client,
@@ -10,12 +14,7 @@ export const getLatestMemes = async (
   size: number,
   filtersString?: string,
 ) => {
-  const filterObject: {
-    channel: string[]
-    not?: {
-      state?: null | 1
-    }
-  } | null = filtersString ? JSON.parse(filtersString) : null
+  const filterObject = filtersString ? parseJson(latestFiltersSchema, filtersString) : null
   const additionalFilter: {
     must?: {
       terms: {
@@ -73,13 +72,7 @@ export const getLatestMemes = async (
     typeof elasticRes.hits.total === 'object' && 'value' in elasticRes.hits.total
       ? elasticRes.hits.total.value
       : 0
-  const response: {
-    result: ReturnType<typeof getMemeResponseEntity>[]
-    from: number | undefined
-    to: number | undefined
-    total: number
-    totalPages: number
-  } = {
+  const response: z.infer<typeof latestMemesSchema> = {
     result: [],
     from: undefined,
     to: undefined,

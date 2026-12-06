@@ -8,6 +8,8 @@ import type { Logger } from 'winston'
 import type { TAmqpImageDataChannelMessage } from '../../types'
 import { PhotoCaptionGroups } from '../../utils/photoCaptions'
 import type { CaptionedPhoto } from '../../utils/photoCaptions'
+import { telegramHistoryResponseSchema } from '../../../schemas/backendResponses'
+import { parseJsonResponse } from '../../../schemas/json'
 
 export const getMessagesAfter = async function* (
   channelName: string,
@@ -47,7 +49,7 @@ export const getMessagesAfter = async function* (
       pageNumber * TG_API_PAGE_LIMIT
     logger.verbose(`checking https://t.me/${channelName}`)
     const response = await fetch(url)
-    const responseJson = await response.json()
+    const responseJson = await parseJsonResponse(telegramHistoryResponseSchema, response)
     if (responseJson.success === false) {
       const isDeleted =
         responseJson.errors.length &&
@@ -70,10 +72,11 @@ export const getMessagesAfter = async function* (
       break loop
     }
     for (const chat of responseJson.response.chats) {
-      if (!chat.broadcast) continue
+      if (!chat.broadcast || !chat.username) continue
       chats['-100' + chat.id] = chat.username
     }
     for (const message of responseJson.response.messages) {
+      if (!('date' in message)) continue
       if (message.date <= timestamp) {
         // assuming they are ordered by message.date, decreasing
         yield* emitPhotos(photos.push(message, false))

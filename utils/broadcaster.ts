@@ -1,15 +1,10 @@
-export type Recipient = { id: number; user: string; interactions?: number }
-export type Broadcast = {
-  version: 1
-  id: string
-  text: string
-  image?: { filename: string; base64: string }
-  recipients: Recipient[]
-  notifiedUserIds?: number[]
-  pendingUserIds?: number[]
-  repeatUserIds?: number[]
-  skippedUserIds?: number[]
-}
+import type { z } from 'zod'
+import { broadcastSchema, recipientSchema } from '../schemas/broadcast'
+import { telegramErrorSchema } from '../schemas/backendResponses'
+import type { broadcastLogRecordSchema } from '../schemas/broadcast'
+
+export type Recipient = z.infer<typeof recipientSchema>
+export type Broadcast = z.infer<typeof broadcastSchema>
 export type Selection = { test?: string; from?: string; to?: string }
 
 function position(value: string | undefined): number | undefined {
@@ -53,69 +48,7 @@ export function selectRecipients(users: Recipient[], options: Selection): Recipi
 }
 
 export function validateBroadcast(value: unknown): Broadcast {
-  if (!value || typeof value !== 'object') throw new Error('Invalid broadcast')
-  const broadcast = value as Broadcast
-  if (
-    broadcast.version !== 1 ||
-    typeof broadcast.id !== 'string' ||
-    !broadcast.id ||
-    typeof broadcast.text !== 'string' ||
-    !Array.isArray(broadcast.recipients)
-  ) {
-    throw new Error('Invalid broadcast format')
-  }
-  if (!broadcast.text.trim() && !broadcast.image) throw new Error('Post fixture is empty')
-  const limit = broadcast.image ? 1024 : 4096
-  if (Array.from(broadcast.text).length > limit) throw new Error(`Post exceeds ${limit} characters`)
-  if (broadcast.image) {
-    const { filename, base64 } = broadcast.image
-    if (
-      typeof filename !== 'string' ||
-      !filename ||
-      typeof base64 !== 'string' ||
-      !base64 ||
-      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)
-    ) {
-      throw new Error('Invalid broadcast image')
-    }
-    if (Buffer.from(base64, 'base64').length > 10 * 1024 * 1024)
-      throw new Error('Image exceeds 10 MB')
-  }
-  const seen = new Set<number>()
-  for (const recipient of broadcast.recipients) {
-    if (
-      !recipient ||
-      !Number.isSafeInteger(recipient.id) ||
-      recipient.id <= 0 ||
-      seen.has(recipient.id) ||
-      typeof recipient.user !== 'string' ||
-      (recipient.interactions !== undefined &&
-        (!Number.isSafeInteger(recipient.interactions) || recipient.interactions < 0))
-    ) {
-      throw new Error(
-        'Recipients must have unique positive IDs, stored usernames, and valid interaction counts',
-      )
-    }
-    seen.add(recipient.id)
-  }
-  const userIds = new Set(broadcast.recipients.map(user => user.id))
-  for (const key of [
-    'notifiedUserIds',
-    'pendingUserIds',
-    'repeatUserIds',
-    'skippedUserIds',
-  ] as const) {
-    const ids = broadcast[key]
-    if (
-      ids !== undefined &&
-      (!Array.isArray(ids) ||
-        new Set(ids).size !== ids.length ||
-        ids.some(id => !Number.isSafeInteger(id) || !userIds.has(id)))
-    ) {
-      throw new Error(`Invalid ${key} in broadcast`)
-    }
-  }
-  return broadcast
+  return broadcastSchema.parse(value)
 }
 
 export function remainingRecipients(broadcast: Broadcast, users: Recipient[]): Recipient[] {
@@ -130,16 +63,7 @@ export function remainingRecipients(broadcast: Broadcast, users: Recipient[]): R
   )
 }
 
-export type LogRecord = {
-  event: 'attempt' | 'sent' | 'failed' | 'retry' | 'approved' | 'skipped'
-  userId: number
-  user: string
-  position: number
-  attempt: number
-  messageId?: number
-  error?: string
-  retryAfterSeconds?: number
-}
+export type LogRecord = z.infer<typeof broadcastLogRecordSchema>
 
 export async function submitBroadcast(
   broadcast: Broadcast,
@@ -190,11 +114,8 @@ export async function submitBroadcast(
       try {
         message = await dependencies.send(recipient)
       } catch (error) {
-        const response = (
-          error as {
-            response?: { error_code?: number; parameters?: { retry_after?: number } }
-          } | null
-        )?.response
+        const parsedError = telegramErrorSchema.safeParse(error)
+        const response = parsedError.success ? parsedError.data.response : undefined
         const retryAfter = response?.parameters?.retry_after
         const description = error instanceof Error ? error.message : String(error)
         if (

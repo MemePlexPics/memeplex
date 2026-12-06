@@ -2,11 +2,10 @@ import { selectExistedProxy, insertProxies } from '../../../utils/mysql-queries'
 import { checkProxy } from '.'
 import type { TDbConnection } from '../../../utils/types'
 import type { Logger } from 'winston'
-import type { proxies } from '../../../db/schema'
 
 export const handleAddingProxy = async (
   db: TDbConnection,
-  proxy: typeof proxies.$inferSelect,
+  proxy: { address: string; protocol: string; speed?: number | null },
   ipWithoutProxy: string,
   logger: Logger,
 ) => {

@@ -13,7 +13,8 @@ import { getAmqpQueue } from '../utils'
 import { buildImagePath } from './utils'
 import { isFileIgnored } from './utils'
 import type { Logger } from 'winston'
-import type { TAmqpImageDataChannelMessage } from '../types'
+import { imageDataMessageSchema } from '../../schemas/backendQueues'
+import { parseJson } from '../../schemas/json'
 
 export const downloader = async (logger: Logger) => {
   let amqp: Connection | undefined,
@@ -36,7 +37,7 @@ export const downloader = async (logger: Logger) => {
       }
       receiveImageDataChTimeout(600_000, logger, msg)
       try {
-        const payload: TAmqpImageDataChannelMessage = JSON.parse(msg.content.toString())
+        const payload = parseJson(imageDataMessageSchema, msg.content.toString())
         const destination = await buildImagePath(payload)
 
         const isIgnored = await isFileIgnored(logger, destination, payload)

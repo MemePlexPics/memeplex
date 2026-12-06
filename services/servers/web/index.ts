@@ -32,6 +32,7 @@ import type { TRequestHandler, TResponseLocals } from './routers/admin/types'
 import { createMemePageHandler } from './memePage'
 import type { ParamsDictionary, Query } from 'express-serve-static-core'
 import { searchPreferences } from './searchPreferences'
+import { suggestChannelBodySchema } from '../../../schemas/backendRequests'
 
 const app = express()
 
@@ -134,8 +135,8 @@ app.get('/getChannelList', async (req, res) => {
   const { page, onlyAvailable, filter } = req.query
   const db = await getDbConnection()
   const filters = {
-    onlyAvailable: onlyAvailable as string,
-    name: filter as string,
+    onlyAvailable: typeof onlyAvailable === 'string' ? onlyAvailable : undefined,
+    name: typeof filter === 'string' ? filter : undefined,
   }
   const channels = await getChannels(db, Number(page), CHANNEL_LIST_PAGE_SIZE, filters)
   const count = await getChannelsCount(db, filters)
@@ -176,9 +177,10 @@ app.get('/getFeaturedChannelList', async (req, res) => {
   })
 })
 
-app.post('/suggestChannel', async (req, res) => {
-  const { channel } = req.body
-  if (!channel || !/^[a-z0-9_]{5,32}$/i.test(channel)) return res.status(500).send()
+app.post<ParamsDictionary, unknown, unknown>('/suggestChannel', async (req, res) => {
+  const parsed = suggestChannelBodySchema.safeParse(req.body)
+  if (!parsed.success) return res.status(500).send()
+  const { channel } = parsed.data
   const db = await getDbConnection()
   const response = await insertChannelSuggestion(db, channel)
   await db.close()

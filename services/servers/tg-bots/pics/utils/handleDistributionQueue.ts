@@ -19,7 +19,8 @@ import {
 } from '../../../../../utils/mysql-queries'
 import { EKeywordAction, ETopicAction, callbackData } from '../constants'
 import type { InlineKeyboardButton } from 'telegraf/typings/core/types/typegram'
-import type { TPublisherDistributionQueueMsg } from '../../../../types'
+import { distributionMessageSchema } from '../../../../../schemas/backendQueues'
+import { parseQueueMessage } from '../../../../utils/parseQueueMessage'
 import { getTranslation, translateTopic } from '../i18n'
 import { getUserLanguage } from '../i18n/userLanguage'
 import type { ExtraReplyMessage } from 'telegraf/typings/telegram-types'
@@ -48,7 +49,11 @@ export const handleDistributionQueue = async (
         continue
       }
       distributionTimeout(600_000, logger, msg)
-      const payload = JSON.parse(msg.content.toString()) as TPublisherDistributionQueueMsg
+      const payload = parseQueueMessage(distributionMessageSchema, msg, distributionCh, logger)
+      if (!payload) {
+        distributionTimeotClear()
+        continue
+      }
 
       const buttons: InlineKeyboardButton.CallbackButton[][] = []
       const db = await getDbConnection()

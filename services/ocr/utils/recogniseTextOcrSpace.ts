@@ -32,7 +32,9 @@ export const recogniseTextOcrSpace = async (fileName: string, language: string) 
     })
     console.log('💬', res)
 
-    if (res.IsErroredOnProcessing) throw new Error(res?.ErrorMessage?.join())
+    if (res.IsErroredOnProcessing) {
+      throw new Error(Array.isArray(res.ErrorMessage) ? res.ErrorMessage.join() : res.ErrorMessage ?? undefined)
+    }
 
     if (proxy) {
       await handleDeadProxy(res, proxy, protocol)
@@ -40,6 +42,7 @@ export const recogniseTextOcrSpace = async (fileName: string, language: string) 
       await updateProxyAvailability(db, proxy, protocol, 1)
       await db.close()
     }
+    if (!res.ParsedResults) throw new Error('Invalid res.ParsedResults')
 
     const text = []
     for (const result of res.ParsedResults) {

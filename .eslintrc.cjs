@@ -10,6 +10,7 @@ module.exports = {
         'eslint:recommended',
         'plugin:drizzle/recommended',
         'prettier',
+        './eslint-json.cjs',
     ],
     parserOptions: {
         ecmaVersion: 'latest',

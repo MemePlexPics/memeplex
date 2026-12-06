@@ -1,9 +1,8 @@
 import type { Logger } from 'winston'
 import { getProxySpeed, checkProxyAnonimity, dateToYyyyMmDdHhMmSs } from '../../../utils'
-import type { proxies } from '../../../db/schema'
 
 export const checkProxy = async (
-  proxy: typeof proxies.$inferSelect,
+  proxy: { address: string; protocol: string; speed?: number | null },
   ownIp: string,
   logger: Logger,
 ) => {

@@ -1,5 +1,4 @@
-import type { TAmqpImageDataChannelMessage } from '.'
+import type { z } from 'zod'
+import type { imageFileMessageSchema } from '../../schemas/backendQueues'
 
-export type TAmqpImageFileChannelMessage = TAmqpImageDataChannelMessage & {
-  fileName: string
-}
+export type TAmqpImageFileChannelMessage = z.infer<typeof imageFileMessageSchema>

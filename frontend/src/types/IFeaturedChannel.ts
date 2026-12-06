@@ -1,6 +1,4 @@
-export type IFeaturedChannel = {
-  username: string
-  title: string
-  timestamp: number
-  comment: string
-}
+import { z } from 'zod'
+import { featuredChannelSchema } from '../../../schemas/web'
+
+export type IFeaturedChannel = z.infer<typeof featuredChannelSchema>

@@ -11,6 +11,8 @@ import { telegramChat } from '../../../../../constants'
 export const onPhotoMessage = async (
   ctx: TTelegrafContext<Update.MessageUpdate<Message.PhotoMessage>>,
 ) => {
+  const premoderationChat = telegramChat.premoderation
+  if (premoderationChat === undefined) throw new Error('TELEGRAM_CHAT_MEME_PREMODERATION is required')
   const { caption, photo, media_group_id, message_id } = ctx.update.message
   let text = caption
   if (media_group_id) {
@@ -54,7 +56,7 @@ export const onPhotoMessage = async (
     getTranslation(ctx.from.language_code).button.decline(),
     `${EMemeSuggestionCallback.DECLINE}|${suggestedMeme.id}`,
   )
-  await ctx.telegram.sendPhoto(telegramChat.premoderation, photoEntity.file_id, {
+  await ctx.telegram.sendPhoto(premoderationChat, photoEntity.file_id, {
     caption: text,
     reply_markup: {
       inline_keyboard: [[approveMemeButton, approveWithoutTextMemeButton], [declineMemeButton]],

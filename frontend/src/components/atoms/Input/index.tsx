@@ -12,13 +12,13 @@ export const Input = (
   },
 ) => {
   const onInput = (e: React.FormEvent<HTMLInputElement>) => {
-    const value = (e.target as HTMLInputElement).value
+    const value = e.currentTarget.value
     props.onInput?.(value)
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return
-    props.onPressEnter?.((event.target as HTMLInputElement).value)
+    props.onPressEnter?.(event.currentTarget.value)
   }
 
   return (

@@ -1,3 +1,4 @@
 export type TResponseLocals = {
-  logAction: string
+  logAction?: string
+  role?: 'Admin' | 'Moderator'
 }
