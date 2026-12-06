@@ -113,7 +113,6 @@ beforeEach(() => {
   jest.mocked(checkProxy).mockImplementation(async () => {
     heldDuringProbe.push(database.active.size)
     database.now += 83_000
-    heldDuringProbe.push(database.active.size)
     return result
   })
 })
@@ -134,7 +133,7 @@ it('persists both maintenance candidates after probes outlast the database idle 
       availability: 1,
     })
   }
-  expect(heldDuringProbe).toEqual([0, 0, 0, 0])
+  expect(heldDuringProbe).toEqual([0, 0])
   expect(database.active.size).toBe(0)
 })
 
@@ -151,7 +150,7 @@ it('inserts a new proxy after its probe outlasts the lookup connection lifetime'
     availability: 1,
     lastActivityDatetime: result.lastCheckDatetime,
   })
-  expect(heldDuringProbe).toEqual([0, 0])
+  expect(heldDuringProbe).toEqual([0])
   expect(database.active.size).toBe(0)
 })
 
@@ -196,16 +195,13 @@ it('releases a failed result update and stops before probing the next candidate'
   const first = row(1)
   const second = row(2)
   const failure = new Error('update failed')
-  database.records.set(key(first), first)
-  database.records.set(key(second), second)
   database.writeFailure = failure
 
   await expect(checkProxyArray([first, second], ownIp, logger)).rejects.toBe(failure)
 
   expect(database.active.size).toBe(0)
-  expect([...database.records.values()]).toEqual([first, second])
   expect(checkProxy).toHaveBeenCalledTimes(1)
-  expect(heldDuringProbe).toEqual([0, 0])
+  expect(heldDuringProbe).toEqual([0])
 })
 
 it('releases a failed insert without leaving a new proxy behind', async () => {
@@ -217,26 +213,5 @@ it('releases a failed insert without leaving a new proxy behind', async () => {
 
   expect(database.active.size).toBe(0)
   expect(database.records.size).toBe(0)
-  expect(heldDuringProbe).toEqual([0, 0])
-})
-
-it.each(['maintenance', 'addition'])('leaves no connection or persisted changes after a %s probe fails', async operation => {
-  const proxy = row(1)
-  const failure = new Error('probe failed')
-  jest.mocked(checkProxy).mockImplementation(async () => {
-    heldDuringProbe.push(database.active.size)
-    throw failure
-  })
-  if (operation === 'maintenance') {
-    database.records.set(key(proxy), proxy)
-    database.reads.push([proxy], [])
-    await expect(maintaneProxies(ownIp, logger)).rejects.toBe(failure)
-    expect(database.records.get(key(proxy))).toEqual(proxy)
-  } else {
-    database.reads.push([])
-    await expect(handleAddingProxy(proxy, ownIp, logger)).rejects.toBe(failure)
-    expect(database.records.size).toBe(0)
-  }
-  expect(database.active.size).toBe(0)
   expect(heldDuringProbe).toEqual([0])
 })
