@@ -7,12 +7,13 @@ jest.mock('../utils', () => ({
 }))
 
 import axios, { CreateAxiosDefaults } from 'axios'
+import dns from 'dns'
 import { once } from 'events'
 import { createServer as createHttpServer } from 'http'
 import { createServer as createTcpServer, Server, Socket } from 'net'
+import type { LookupFunction } from 'net'
 import { performance } from 'perf_hooks'
 import { promisify } from 'util'
-import { SocksProxyAgent } from 'socks-proxy-agent'
 import type { Logger } from 'winston'
 import * as constants from '../constants'
 import { checkProxyAnonimity } from '../utils/checkProxyAnonimity'
@@ -96,10 +97,70 @@ it.each(checks)('$name cancels and closes an HTTP request receiving no response'
   await closed
 }, 5_000)
 
-it.each(checks)('$name expires while the agent is still acquiring a socket', async check => {
-  jest.spyOn(SocksProxyAgent.prototype, 'connect').mockImplementation(() => new Promise<Socket>(() => {}))
+it.each(checks.flatMap(check =>
+  ['socks4', 'socks5'].map(protocol => ({ ...check, protocol })),
+))('$name does not connect through $protocol when DNS completes after the deadline', async check => {
+  const port = await listen(createTcpServer(socket => socket.resume()))
+  const connect = jest.spyOn(Socket.prototype, 'connect')
+  let finishLookup!: () => void
+  const lookupStarted = new Promise<void>(resolve => {
+    const heldLookup: LookupFunction = (_hostname, _options, callback) => {
+      finishLookup = () => callback(null, '127.0.0.1', 4)
+      resolve()
+    }
+    jest.spyOn(dns, 'lookup').mockImplementation(heldLookup as typeof dns.lookup)
+  })
 
-  await expect(check.run('socks5h', 1)).resolves.toBe(check.failure)
+  const result = check.run(check.protocol, port)
+  await lookupStarted
+  await expect(result).resolves.toBe(check.failure)
+  finishLookup()
+  await new Promise(resolve => setImmediate(resolve))
+
+  expect(connect).not.toHaveBeenCalled()
+}, 5_000)
+
+it.each(['socks4', 'socks5'])('cancels an in-progress %s handshake immediately', async protocol => {
+  const server = createTcpServer()
+  const port = await listen(server)
+  const controller = new AbortController()
+  const request: CreateAxiosDefaults = { timeout: 10_000, signal: controller.signal }
+  insertProxyToRequest(request, protocol, '127.0.0.1', port)
+  const connected = once(server, 'connection')
+  const failed = expect(axios.create(request).get(constants.PROXY_TESTING_FILE))
+    .rejects.toMatchObject({ code: 'ERR_CANCELED' })
+  const [socket] = await connected as [Socket]
+  await once(socket, 'data')
+  const closed = once(socket, 'close')
+
+  controller.abort()
+  await failed
+  await closed
+  expect(socket.destroyed).toBe(true)
+}, 5_000)
+
+it('closes a SOCKS tunnel when the TLS handshake exceeds the deadline', async () => {
+  let firstTlsByte: number | undefined
+  const server = createTcpServer(socket => {
+    socket.once('data', () => {
+      socket.once('data', () => {
+        socket.once('data', data => {
+          firstTlsByte = data[0]
+        })
+        socket.write(Buffer.from([5, 0, 0, 1, 127, 0, 0, 1, 0, 80]))
+      })
+      socket.write(Buffer.from([5, 0]))
+    })
+  })
+  const port = await listen(server)
+  const connected = once(server, 'connection')
+  const result = checkProxyAnonimity('192.0.2.1', 'socks5h', '127.0.0.1', port)
+  const [socket] = await connected as [Socket]
+  const closed = once(socket, 'close')
+
+  await expect(result).resolves.toBeNull()
+  await closed
+  expect(firstTlsByte).toBe(22)
 }, 5_000)
 
 it('gives every speed request a full deadline even when their combined duration exceeds it', async () => {
@@ -116,7 +177,11 @@ it('gives every speed request a full deadline even when their combined duration 
   expect(performance.now() - started).toBeGreaterThan(constants.PROXY_TEST_TIMEOUT)
 }, 5_000)
 
-it.each([undefined, 0])('allows a delayed SOCKS handshake with request timeout %p', async timeout => {
+it.each([
+  { timeout: undefined, withSignal: true },
+  { timeout: 0, withSignal: true },
+  { timeout: undefined, withSignal: false },
+])('allows a delayed SOCKS handshake with $timeout timeout and signal=$withSignal', async ({ timeout, withSignal }) => {
   const server = createTcpServer(socket => {
     socket.once('data', () => {
       later(() => {
@@ -133,7 +198,7 @@ it.each([undefined, 0])('allows a delayed SOCKS handshake with request timeout %
   const port = await listen(server)
   const request: CreateAxiosDefaults = {
     timeout,
-    signal: AbortSignal.timeout(4_000),
+    signal: withSignal ? AbortSignal.timeout(4_000) : undefined,
   }
   insertProxyToRequest(request, 'socks5h', '127.0.0.1', port)
 

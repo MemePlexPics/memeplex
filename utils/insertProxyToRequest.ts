@@ -1,5 +1,5 @@
 import type { CreateAxiosDefaults } from 'axios'
-import { SocksProxyAgent } from 'socks-proxy-agent'
+import { AbortableSocksProxyAgent } from './AbortableSocksProxyAgent'
 
 export const insertProxyToRequest = (
   request: CreateAxiosDefaults,
@@ -14,9 +14,11 @@ export const insertProxyToRequest = (
       protocol: 'http',
     }
   } else {
-    request.httpAgent = new SocksProxyAgent(`${protocol}://${host}:${port}`, {
-      timeout: request.timeout,
-    })
+    request.httpAgent = new AbortableSocksProxyAgent(
+      `${protocol}://${host}:${port}`,
+      { timeout: request.timeout },
+      request.signal,
+    )
     request.httpsAgent = request.httpAgent
   }
 }
