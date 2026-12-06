@@ -13,6 +13,7 @@ export const checkProxyAnonimity = async (
       url: 'https://ifconfig.me/all.json',
       method: 'GET',
       timeout: PROXY_TEST_TIMEOUT,
+      signal: AbortSignal.timeout(PROXY_TEST_TIMEOUT),
     }
     insertProxyToRequest(request, protocol, ip, port)
     const response = await axios<unknown>(request)

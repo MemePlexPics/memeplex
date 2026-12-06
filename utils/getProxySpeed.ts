@@ -13,16 +13,16 @@ export const getProxySpeed = async (
   logger: Logger,
 ) => {
   const proxy = `${ip}:${port}`
-  const requestOptions = {
-    timeout: PROXY_TEST_TIMEOUT,
-  }
   try {
-    insertProxyToRequest(requestOptions, protocol, ip, port)
-    const axiosClient = axios.create(requestOptions)
     const measuredSpeeds = []
     for (let i = 0; i < repeats; i++) {
       const start = performance.now()
-      const response = await axiosClient.get<unknown>(PROXY_TESTING_FILE)
+      const requestOptions = {
+        timeout: PROXY_TEST_TIMEOUT,
+        signal: AbortSignal.timeout(PROXY_TEST_TIMEOUT),
+      }
+      insertProxyToRequest(requestOptions, protocol, ip, port)
+      const response = await axios.get<unknown>(PROXY_TESTING_FILE, requestOptions)
       const end = performance.now()
 
       if (response.status != 200) throw new Error(`status ${response.status}`)

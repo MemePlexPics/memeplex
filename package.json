@@ -38,6 +38,7 @@
     "imghash": "^0.0.9",
     "mysql2": "^3.7.0",
     "ocr-space-api-wrapper": "^2.3.0",
+    "socks": "^2.8.3",
     "socks-proxy-agent": "^8.0.2",
     "telegraf": "^4.16.3",
     "telegraf-ratelimit": "^2.0.0",
