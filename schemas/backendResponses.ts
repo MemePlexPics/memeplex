@@ -43,7 +43,10 @@ export const telegramHistoryResponseSchema = z.discriminatedUnion('success', [
   z.object({
     success: z.literal(true),
     response: z.object({
-      messages: z.array(historyMessageSchema),
+      messages: z.array(z.union([
+        z.object({ _: z.literal('messageEmpty'), id: z.number().int() }),
+        historyMessageSchema,
+      ])),
       chats: z.array(z.object({
         id: z.number().int(),
         broadcast: z.boolean().optional(),
@@ -55,7 +58,7 @@ export const telegramHistoryResponseSchema = z.discriminatedUnion('success', [
 
 export const ocrResponseSchema = z.object({
   IsErroredOnProcessing: z.boolean(),
-  ErrorMessage: z.union([z.string(), z.array(z.string())]).optional(),
+  ErrorMessage: z.union([z.string(), z.array(z.string())]).nullish(),
   ParsedResults: z.array(z.object({ ParsedText: z.string() })).optional(),
 })
 

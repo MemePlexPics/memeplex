@@ -76,6 +76,7 @@ export const getMessagesAfter = async function* (
       chats['-100' + chat.id] = chat.username
     }
     for (const message of responseJson.response.messages) {
+      if (!('date' in message)) continue
       if (message.date <= timestamp) {
         // assuming they are ordered by message.date, decreasing
         yield* emitPhotos(photos.push(message, false))

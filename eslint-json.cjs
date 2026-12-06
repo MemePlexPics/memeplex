@@ -8,11 +8,11 @@ module.exports = {
     'no-restricted-syntax': [
       'error',
       {
-        selector: "MemberExpression[object.name='JSON']:matches([property.name='parse'], [property.value='parse'])",
+        selector: "MemberExpression:matches([object.name='JSON'], [object.property.name='JSON'], [object.property.value='JSON']):matches([property.name='parse'], [property.value='parse'])",
         message: 'Decode JSON with parseJson and a Zod schema.',
       },
       {
-        selector: "VariableDeclarator[init.name='JSON'] > ObjectPattern > Property:matches([key.name='parse'], [key.value='parse'])",
+        selector: "VariableDeclarator:matches([init.name='JSON'], [init.property.name='JSON'], [init.property.value='JSON']) > ObjectPattern > Property:matches([key.name='parse'], [key.value='parse'])",
         message: 'Decode JSON with parseJson and a Zod schema.',
       },
       {

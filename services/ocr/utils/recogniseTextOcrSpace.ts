@@ -33,7 +33,7 @@ export const recogniseTextOcrSpace = async (fileName: string, language: string) 
     console.log('💬', res)
 
     if (res.IsErroredOnProcessing) {
-      throw new Error(Array.isArray(res.ErrorMessage) ? res.ErrorMessage.join() : res.ErrorMessage)
+      throw new Error(Array.isArray(res.ErrorMessage) ? res.ErrorMessage.join() : res.ErrorMessage ?? undefined)
     }
 
     if (proxy) {
