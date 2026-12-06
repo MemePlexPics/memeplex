@@ -2,6 +2,8 @@ import { ELASTIC_INDEX, ELASTIC_FUZZINESS } from '../../../constants'
 import { getMemeResponseEntity } from '.'
 import type { Client } from '@elastic/elasticsearch'
 import type { TElasticMemeEntity } from '../../types'
+import type { z } from 'zod'
+import type { memeSearchSchema } from '../../../schemas/web'
 
 export const searchMemes = async (
   client: Client,
@@ -77,11 +79,7 @@ export const searchMemes = async (
     typeof elasticRes.hits.total === 'object' && 'value' in elasticRes.hits.total
       ? elasticRes.hits.total.value
       : 0
-  const response: {
-    result: ReturnType<typeof getMemeResponseEntity>[]
-    total: number
-    totalPages: number
-  } = {
+  const response: z.infer<typeof memeSearchSchema> = {
     result: [],
     total,
     totalPages: Math.ceil(total / size),

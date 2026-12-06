@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import { broadcastSchema, recipientSchema } from '../schemas/broadcast'
 import { telegramErrorSchema } from '../schemas/backendResponses'
+import type { broadcastLogRecordSchema } from '../schemas/broadcast'
 
 export type Recipient = z.infer<typeof recipientSchema>
 export type Broadcast = z.infer<typeof broadcastSchema>
@@ -62,16 +63,7 @@ export function remainingRecipients(broadcast: Broadcast, users: Recipient[]): R
   )
 }
 
-export type LogRecord = {
-  event: 'attempt' | 'sent' | 'failed' | 'retry' | 'approved' | 'skipped'
-  userId: number
-  user: string
-  position: number
-  attempt: number
-  messageId?: number
-  error?: string
-  retryAfterSeconds?: number
-}
+export type LogRecord = z.infer<typeof broadcastLogRecordSchema>
 
 export async function submitBroadcast(
   broadcast: Broadcast,

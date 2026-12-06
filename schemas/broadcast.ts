@@ -58,6 +58,14 @@ export const broadcastLogSchema = z.object({
   userId: z.number().int().positive(),
   event: z.enum(['attempt', 'sent', 'failed', 'retry', 'approved', 'skipped']),
 })
+export const broadcastLogRecordSchema = broadcastLogSchema.omit({ broadcastId: true }).extend({
+  user: z.string(),
+  position: z.number(),
+  attempt: z.number(),
+  messageId: z.number().optional(),
+  error: z.string().optional(),
+  retryAfterSeconds: z.number().optional(),
+})
 export const broadcastRequestSchema = z.object({
   adminId: z.number().int().positive(),
   expiresAt: z.number().int().nonnegative(),
